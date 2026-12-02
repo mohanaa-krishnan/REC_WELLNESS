@@ -1,0 +1,316 @@
+'use client';
+
+import { Role } from '@rec/shared-types';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useState } from 'react';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  ApiError,
+  createAllocation,
+  listAllocations,
+  listUsers,
+  updateAllocation,
+} from '@/lib/api-client';
+
+const PAGE_SIZE = 10;
+
+export default function AllocationsPage(): React.JSX.Element {
+  const queryClient = useQueryClient();
+
+  const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'ended'>('active');
+  const [academicYearFilter, setAcademicYearFilter] = useState('');
+
+  // Create dialog state
+  const [open, setOpen] = useState(false);
+  const [mentorId, setMentorId] = useState('');
+  const [studentId, setStudentId] = useState('');
+  const [academicYear, setAcademicYear] = useState('2025-2026');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const isActiveParam =
+    statusFilter === 'active' ? true : statusFilter === 'ended' ? false : undefined;
+
+  const trimmedYear = academicYearFilter.trim();
+  const validYearFilter = /^\d{4}-\d{4}$/.test(trimmedYear) ? trimmedYear : undefined;
+
+  const allocationsQuery = useQuery({
+    queryKey: ['allocations', { page, statusFilter, academicYearFilter: validYearFilter }],
+    queryFn: () =>
+      listAllocations({
+        page,
+        pageSize: PAGE_SIZE,
+        isActive: isActiveParam,
+        academicYear: validYearFilter,
+      }),
+  });
+
+  const mentorsQuery = useQuery({
+    queryKey: ['users', 'mentors-picker'],
+    queryFn: () => listUsers({ page: 1, pageSize: 100, role: Role.FACULTY_MENTOR }),
+    enabled: open,
+  });
+
+  const studentsQuery = useQuery({
+    queryKey: ['users', 'students-picker'],
+    queryFn: () => listUsers({ page: 1, pageSize: 100, role: Role.STUDENT }),
+    enabled: open,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createAllocation,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['allocations'] });
+      void queryClient.invalidateQueries({ queryKey: ['overview'] });
+      setOpen(false);
+      setMentorId('');
+      setStudentId('');
+      setFormError(null);
+    },
+    onError: (err) => {
+      setFormError(err instanceof ApiError ? err.message : 'Failed to create allocation.');
+    },
+  });
+
+  const endMutation = useMutation({
+    mutationFn: (id: string) => updateAllocation(id, { end: true }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['allocations'] });
+      void queryClient.invalidateQueries({ queryKey: ['overview'] });
+    },
+  });
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    createMutation.mutate({ mentorId, studentId, academicYear: academicYear.trim() });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Mentor Allocations</h1>
+          <p className="text-sm text-muted-foreground">
+            One active mentor per student per academic year. Both must belong to the same
+            department.
+          </p>
+        </div>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button>New Allocation</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Allocate student to mentor</DialogTitle>
+              <DialogDescription>
+                Select an active faculty mentor and student from the same department.
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleCreate} className="space-y-4">
+              <div className="space-y-1">
+                <Label htmlFor="a-mentor">Faculty Mentor</Label>
+                <Select
+                  id="a-mentor"
+                  required
+                  value={mentorId}
+                  onChange={(e) => setMentorId(e.target.value)}
+                >
+                  <option value="">Select mentor</option>
+                  {mentorsQuery.data?.items.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.fullName} ({m.department?.code ?? 'No dept'})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="a-student">Student</Label>
+                <Select
+                  id="a-student"
+                  required
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                >
+                  <option value="">Select student</option>
+                  {studentsQuery.data?.items.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.fullName} ({s.department?.code ?? 'No dept'} —{' '}
+                      {s.studentProfile?.rollNumber ?? s.email})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-1">
+                <Label htmlFor="a-year">Academic year</Label>
+                <Input
+                  id="a-year"
+                  required
+                  placeholder="2025-2026"
+                  value={academicYear}
+                  onChange={(e) => setAcademicYear(e.target.value)}
+                />
+              </div>
+
+              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={createMutation.isPending}>
+                  {createMutation.isPending ? 'Saving...' : 'Create Allocation'}
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              className="w-44"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'all' | 'active' | 'ended');
+                setPage(1);
+              }}
+            >
+              <option value="active">Active only</option>
+              <option value="ended">Ended only</option>
+              <option value="all">All</option>
+            </Select>
+            <Input
+              className="w-44"
+              placeholder="Year (e.g. 2025-2026)"
+              value={academicYearFilter}
+              onChange={(e) => {
+                setAcademicYearFilter(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <CardTitle className="sr-only">Allocations table</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {allocationsQuery.isError ? (
+            <p className="text-sm text-destructive">Failed to load allocations.</p>
+          ) : null}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Mentor</TableHead>
+                <TableHead>Academic Year</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {allocationsQuery.isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                    Loading allocations...
+                  </TableCell>
+                </TableRow>
+              ) : allocationsQuery.data?.items.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                    No allocations found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                allocationsQuery.data?.items.map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell>
+                      <div className="font-medium">{a.student.fullName}</div>
+                      <div className="text-xs text-muted-foreground">{a.student.email}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-medium">{a.mentor.fullName}</div>
+                      <div className="text-xs text-muted-foreground">{a.mentor.email}</div>
+                    </TableCell>
+                    <TableCell>{a.academicYear}</TableCell>
+                    <TableCell>
+                      <Badge variant={a.isActive ? 'default' : 'secondary'}>
+                        {a.isActive ? 'Active' : 'Ended'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {a.isActive ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={endMutation.isPending}
+                          onClick={() => endMutation.mutate(a.id)}
+                        >
+                          End
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+
+          {allocationsQuery.data ? (
+            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                Page {allocationsQuery.data.meta.page} of {allocationsQuery.data.meta.totalPages} (
+                {allocationsQuery.data.meta.total} total)
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= allocationsQuery.data.meta.totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@rec/admin-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "REC Student Wellness App - Next.js Admin Portal (HOD / Super Admin)",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"src/**/*.{ts,tsx}\""
+  },
+  "dependencies": {
+    "@hookform/resolvers": "3.9.1",
+    "@radix-ui/react-dialog": "1.1.4",
+    "@radix-ui/react-label": "2.1.1",
+    "@radix-ui/react-slot": "1.1.1",
+    "@rec/shared-types": "workspace:*",
+    "@rec/validation": "workspace:*",
+    "@tanstack/react-query": "5.62.7",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "0.468.0",
+    "next": "14.2.21",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-hook-form": "7.54.2",
+    "recharts": "2.13.3",
+    "tailwind-merge": "2.5.5",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@rec/config": "workspace:*",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.16",
+    "typescript": "5.6.3"
+  }
+}
