@@ -1,0 +1,601 @@
+// REC Student Wellness App - full domain schema (Phase 1 + 2 implemented; later phases are placeholders).
+// Enum values must stay identical to packages/shared-types/src/enums.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  HOD
+  FACULTY_MENTOR
+  COUNSELLOR
+  STUDENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum MeetingMode {
+  IN_PERSON
+  ONLINE
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum AttendanceStatus {
+  INVITED
+  ACKNOWLEDGED
+  ATTENDED
+  ABSENT
+  ON_DUTY
+  LEAVE
+}
+
+enum SessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  AWAITING_SUMMARY
+  COMPLETED
+  CANCELLED
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SummaryStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum AcknowledgementResponse {
+  COMPLETELY_AGREE
+  PARTIALLY_DISAGREE
+  COMPLETELY_DISAGREE
+}
+
+enum EscalationType {
+  DISAGREEMENT
+  COUNSELLING
+  IMMEDIATE_RISK
+  GRIEVANCE
+}
+
+enum EscalationLevel {
+  HOD
+  DEAN_STUDENT_AFFAIRS
+  COUNSELLING_CELL
+  GRIEVANCE_COMMITTEE
+}
+
+enum GrievanceCategory {
+  FOOD
+  TRANSPORT
+  HOSTEL
+  INFRASTRUCTURE
+  OTHER
+}
+
+enum CaseStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  CLOSED
+}
+
+enum Urgency {
+  ROUTINE
+  PRIORITY
+  IMMEDIATE
+}
+
+enum ConsentType {
+  RECORDING
+  AI_PROCESSING
+  DATA_PROCESSING
+}
+
+// Added (not in the prompt's enum list) to type RescheduleRequest.status and MentorRemark.visibility.
+enum RescheduleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RemarkVisibility {
+  MENTOR_ONLY
+  STUDENT_VISIBLE
+}
+
+// ─────────────────── Identity and organisation ───────────────────
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String
+  fullName     String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  departmentId String?    @db.Uuid
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  department     Department?     @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  headOf         Department?     @relation("DepartmentHod")
+  refreshTokens  RefreshToken[]
+  studentProfile StudentProfile?
+  facultyProfile FacultyProfile?
+
+  mentorAllocations  MentorAllocation[] @relation("AllocationMentor")
+  studentAllocations MentorAllocation[] @relation("AllocationStudent")
+  assignedAllocations MentorAllocation[] @relation("AllocationAssignedBy")
+
+  meetingsCreated        Meeting[]            @relation("MeetingCreatedBy")
+  participationsAsStudent MeetingParticipant[] @relation("ParticipantStudent")
+  participationsAsMentor  MeetingParticipant[] @relation("ParticipantMentor")
+  rescheduleRequested    RescheduleRequest[]  @relation("RescheduleRequestedBy")
+  rescheduleDecided      RescheduleRequest[]  @relation("RescheduleDecidedBy")
+
+  sessionsAsMentor  Session[] @relation("SessionMentor")
+  sessionsAsStudent Session[] @relation("SessionStudent")
+  summaryDraftsApproved SummaryDraft[]   @relation("SummaryDraftApprovedBy")
+  summariesApproved     SessionSummary[] @relation("SessionSummaryApprovedBy")
+  acknowledgements      Acknowledgement[]
+  mentorRemarks         MentorRemark[]
+
+  escalationsAsStudent Escalation[]         @relation("EscalationStudent")
+  escalationsCreated   Escalation[]         @relation("EscalationCreatedBy")
+  escalationsAssigned  Escalation[]         @relation("EscalationAssignedTo")
+  referralsAsStudent   CounsellingReferral[] @relation("ReferralStudent")
+  referralsMade        CounsellingReferral[] @relation("ReferralReferredBy")
+  referralsAsCounsellor CounsellingReferral[] @relation("ReferralCounsellor")
+  grievancesRaised     Grievance[]          @relation("GrievanceStudent")
+  grievancesAssigned   Grievance[]          @relation("GrievanceAssignedTo")
+
+  notifications  Notification[]
+  auditLogs      AuditLog[]
+  consentRecords ConsentRecord[]
+
+  @@index([email])
+  @@index([role])
+  @@index([departmentId])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  hodId     String?  @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hod     User?  @relation("DepartmentHod", fields: [hodId], references: [id], onDelete: SetNull)
+  members User[] @relation("DepartmentMembers")
+}
+
+model StudentProfile {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @db.Uuid
+  rollNumber String   @unique
+  year       Int
+  section    String
+  phone      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FacultyProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  employeeId  String   @unique
+  designation String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MentorAllocation {
+  id           String    @id @default(uuid()) @db.Uuid
+  mentorId     String    @db.Uuid
+  studentId    String    @db.Uuid
+  academicYear String
+  isActive     Boolean   @default(true)
+  assignedById String    @db.Uuid
+  assignedAt   DateTime  @default(now())
+  endedAt      DateTime?
+  /// Enforces "one active allocation per student per academic year":
+  /// set to `${studentId}:${academicYear}` while active, NULL once ended (Postgres allows many NULLs
+  /// in a unique column). Maintained by AllocationsService - never write it elsewhere.
+  activeKey    String?   @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  mentor     User @relation("AllocationMentor", fields: [mentorId], references: [id], onDelete: Restrict)
+  student    User @relation("AllocationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  assignedBy User @relation("AllocationAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([mentorId])
+  @@index([studentId])
+}
+
+// ─────────────────── Meetings and attendance ───────────────────
+
+model Meeting {
+  id             String        @id @default(uuid()) @db.Uuid
+  title          String
+  weekStart      DateTime
+  scheduledStart DateTime
+  scheduledEnd   DateTime
+  mode           MeetingMode
+  status         MeetingStatus @default(SCHEDULED)
+  createdById    String        @db.Uuid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  createdBy          User                 @relation("MeetingCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  participants       MeetingParticipant[]
+  rescheduleRequests RescheduleRequest[]
+  sessions           Session[]
+
+  @@index([weekStart])
+}
+
+model MeetingParticipant {
+  id           String           @id @default(uuid()) @db.Uuid
+  meetingId    String           @db.Uuid
+  studentId    String           @db.Uuid
+  mentorId     String           @db.Uuid
+  status       AttendanceStatus @default(INVITED)
+  responseNote String?
+  respondedAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  student User    @relation("ParticipantStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  mentor  User    @relation("ParticipantMentor", fields: [mentorId], references: [id], onDelete: Restrict)
+
+  @@unique([meetingId, studentId])
+  @@index([studentId])
+  @@index([mentorId])
+}
+
+model RescheduleRequest {
+  id            String           @id @default(uuid()) @db.Uuid
+  meetingId     String           @db.Uuid
+  requestedById String           @db.Uuid
+  reason        String
+  proposedStart DateTime
+  proposedEnd   DateTime
+  mode          MeetingMode
+  status        RescheduleStatus @default(PENDING)
+  decidedById   String?          @db.Uuid
+  decidedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  meeting     Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  requestedBy User    @relation("RescheduleRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy   User?   @relation("RescheduleDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([meetingId])
+}
+
+// ─────────────────── Sessions and summaries ───────────────────
+
+model Session {
+  id           String        @id @default(uuid()) @db.Uuid
+  meetingId    String        @db.Uuid
+  mentorId     String        @db.Uuid
+  studentId    String        @db.Uuid
+  startedAt    DateTime
+  endedAt      DateTime?
+  status       SessionStatus @default(SCHEDULED)
+  mentorRemark String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  meeting        Meeting               @relation(fields: [meetingId], references: [id], onDelete: Restrict)
+  mentor         User                  @relation("SessionMentor", fields: [mentorId], references: [id], onDelete: Restrict)
+  student        User                  @relation("SessionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  audioAssets    AudioAsset[]
+  summaryDrafts  SummaryDraft[]
+  summary        SessionSummary?
+  remarks        MentorRemark[]
+  referrals      CounsellingReferral[]
+
+  @@index([studentId])
+  @@index([mentorId])
+  @@index([meetingId])
+}
+
+model AudioAsset {
+  id          String           @id @default(uuid()) @db.Uuid
+  sessionId   String           @db.Uuid
+  storageKey  String
+  mimeType    String
+  durationSec Int
+  sizeBytes   Int
+  status      ProcessingStatus @default(PENDING)
+  uploadedAt  DateTime         @default(now())
+  deletedAt   DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  session Session            @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  jobs    TranscriptionJob[]
+
+  @@index([sessionId])
+}
+
+model TranscriptionJob {
+  id           String           @id @default(uuid()) @db.Uuid
+  audioAssetId String           @db.Uuid
+  provider     String
+  status       ProcessingStatus @default(PENDING)
+  attempts     Int              @default(0)
+  error        String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  audioAsset AudioAsset  @relation(fields: [audioAssetId], references: [id], onDelete: Restrict)
+  transcript Transcript?
+
+  @@index([audioAssetId])
+}
+
+model Transcript {
+  id         String   @id @default(uuid()) @db.Uuid
+  jobId      String   @unique @db.Uuid
+  text       String
+  language   String?
+  confidence Float?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  job    TranscriptionJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  drafts SummaryDraft[]
+}
+
+model SummaryDraft {
+  id           String        @id @default(uuid()) @db.Uuid
+  sessionId    String        @db.Uuid
+  transcriptId String?       @db.Uuid
+  content      Json
+  model        String?
+  status       SummaryStatus @default(DRAFT)
+  approvedById String?       @db.Uuid
+  approvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  session    Session     @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  transcript Transcript? @relation(fields: [transcriptId], references: [id], onDelete: SetNull)
+  approvedBy User?       @relation("SummaryDraftApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+}
+
+model SessionSummary {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionId    String   @unique @db.Uuid
+  content      Json
+  approvedById String   @db.Uuid
+  publishedAt  DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  session          Session           @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  approvedBy       User              @relation("SessionSummaryApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  acknowledgements Acknowledgement[]
+  escalations      Escalation[]
+}
+
+model Acknowledgement {
+  id        String                  @id @default(uuid()) @db.Uuid
+  summaryId String                  @db.Uuid
+  studentId String                  @db.Uuid
+  response  AcknowledgementResponse
+  comment   String?
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  summary SessionSummary @relation(fields: [summaryId], references: [id], onDelete: Restrict)
+  student User           @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([summaryId, studentId])
+  @@index([summaryId])
+  @@index([studentId])
+}
+
+model MentorRemark {
+  id         String           @id @default(uuid()) @db.Uuid
+  sessionId  String           @db.Uuid
+  mentorId   String           @db.Uuid
+  body       String
+  visibility RemarkVisibility @default(MENTOR_ONLY)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  mentor  User    @relation(fields: [mentorId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId])
+}
+
+// ─────────────────── Support workflows ───────────────────
+
+model Escalation {
+  id           String          @id @default(uuid()) @db.Uuid
+  studentId    String          @db.Uuid
+  summaryId    String?         @db.Uuid
+  type         EscalationType
+  level        EscalationLevel
+  status       CaseStatus      @default(OPEN)
+  details      String
+  createdById  String          @db.Uuid
+  assignedToId String?         @db.Uuid
+  resolvedAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  student    User            @relation("EscalationStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  summary    SessionSummary? @relation(fields: [summaryId], references: [id], onDelete: SetNull)
+  createdBy  User            @relation("EscalationCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo User?           @relation("EscalationAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  followUps  FollowUp[]
+
+  @@index([studentId])
+  @@index([status])
+}
+
+model CounsellingReferral {
+  id           String     @id @default(uuid()) @db.Uuid
+  studentId    String     @db.Uuid
+  sessionId    String?    @db.Uuid
+  referredById String     @db.Uuid
+  reason       String
+  urgency      Urgency    @default(ROUTINE)
+  status       CaseStatus @default(OPEN)
+  counsellorId String?    @db.Uuid
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  student    User       @relation("ReferralStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  session    Session?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  referredBy User       @relation("ReferralReferredBy", fields: [referredById], references: [id], onDelete: Restrict)
+  counsellor User?      @relation("ReferralCounsellor", fields: [counsellorId], references: [id], onDelete: SetNull)
+  followUps  FollowUp[]
+
+  @@index([studentId])
+  @@index([counsellorId])
+}
+
+model Grievance {
+  id           String            @id @default(uuid()) @db.Uuid
+  studentId    String            @db.Uuid
+  category     GrievanceCategory
+  description  String
+  status       CaseStatus        @default(OPEN)
+  assignedToId String?           @db.Uuid
+  resolvedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  student    User  @relation("GrievanceStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("GrievanceAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+}
+
+model FollowUp {
+  id           String    @id @default(uuid()) @db.Uuid
+  referralId   String?   @db.Uuid
+  escalationId String?   @db.Uuid
+  note         String
+  dueAt        DateTime
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  referral   CounsellingReferral? @relation(fields: [referralId], references: [id], onDelete: Cascade)
+  escalation Escalation?          @relation(fields: [escalationId], references: [id], onDelete: Cascade)
+
+  @@index([referralId])
+  @@index([escalationId])
+}
+
+// ─────────────────── Operations ───────────────────
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  type      String
+  title     String
+  body      String
+  data      Json      @default("{}")
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json     @default("{}")
+  ip         String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model ConsentRecord {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  type      ConsentType
+  version   String
+  granted   Boolean
+  grantedAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
