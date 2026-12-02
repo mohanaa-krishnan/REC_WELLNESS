@@ -1,0 +1,36 @@
+{
+  "name": "rec-wellness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "REC Student Wellness App - monorepo (Phase 1 foundation + Phase 2 identity & roles)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,cjs,mjs,json,md,yml,yaml}\" --ignore-path .gitignore",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,cjs,mjs,json,md,yml,yaml}\" --ignore-path .gitignore",
+    "db:generate": "pnpm --filter @rec/api db:generate",
+    "db:migrate": "pnpm --filter @rec/api db:migrate",
+    "db:deploy": "pnpm --filter @rec/api db:deploy",
+    "db:seed": "pnpm --filter @rec/api db:seed",
+    "db:studio": "pnpm --filter @rec/api db:studio",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "8.18.1",
+    "@typescript-eslint/parser": "8.18.1",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "9.1.0",
+    "eslint-plugin-import": "2.31.0",
+    "prettier": "3.4.2",
+    "turbo": "2.3.3",
+    "typescript": "5.6.3"
+  }
+}
