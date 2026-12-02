@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "REC Wellness",
+    "slug": "rec-wellness",
+    "version": "0.1.0",
+    "scheme": "recwellness",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.edu.rec.wellness"
+    },
+    "android": {
+      "package": "in.edu.rec.wellness"
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

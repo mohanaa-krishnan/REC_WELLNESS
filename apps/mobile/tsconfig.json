@@ -1,0 +1,11 @@
+{
+  "extends": "@rec/config/tsconfig.expo.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    },
+    "types": ["node"]
+  },
+  "include": ["app", "src", "*.d.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

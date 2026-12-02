@@ -1,0 +1,42 @@
+{
+  "name": "@rec/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "REC Student Wellness App - Expo mobile shell (student / mentor / counsellor)",
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint \"app/**/*.{ts,tsx}\" \"src/**/*.{ts,tsx}\""
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^14.0.4",
+    "@hookform/resolvers": "3.9.1",
+    "@rec/shared-types": "workspace:*",
+    "@rec/validation": "workspace:*",
+    "@tanstack/react-query": "5.62.7",
+    "expo": "~52.0.23",
+    "expo-constants": "~17.0.3",
+    "expo-linking": "~7.0.3",
+    "expo-router": "~4.0.15",
+    "expo-secure-store": "~14.0.0",
+    "expo-status-bar": "~2.0.0",
+    "react": "18.3.1",
+    "react-hook-form": "7.54.2",
+    "react-native": "0.76.5",
+    "react-native-paper": "5.12.5",
+    "react-native-safe-area-context": "4.12.0",
+    "react-native-screens": "~4.4.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@rec/config": "workspace:*",
+    "@types/node": "22.10.2",
+    "@types/react": "~18.3.12",
+    "typescript": "5.6.3"
+  }
+}
