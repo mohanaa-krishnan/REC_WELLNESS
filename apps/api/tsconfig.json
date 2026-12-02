@@ -1,0 +1,12 @@
+{
+  "extends": "@rec/config/tsconfig.node.json",
+  "compilerOptions": {
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "outDir": "dist",
+    "baseUrl": ".",
+    "types": ["node", "jest"],
+    "isolatedModules": false
+  },
+  "include": ["src", "prisma/seed.ts"]
+}
