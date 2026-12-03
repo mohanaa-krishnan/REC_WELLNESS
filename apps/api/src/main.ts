@@ -40,6 +40,13 @@ async function bootstrap(): Promise<void> {
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
+  if (config.get('NODE_ENV', { infer: true }) === 'development') {
+    for (const devOrigin of ['http://localhost:8081', 'http://127.0.0.1:8081']) {
+      if (!origins.includes(devOrigin)) {
+        origins.push(devOrigin);
+      }
+    }
+  }
   app.enableCors({
     origin: origins,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],

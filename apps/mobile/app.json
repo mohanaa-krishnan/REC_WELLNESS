@@ -14,6 +14,9 @@
     "android": {
       "package": "in.edu.rec.wellness"
     },
+    "web": {
+      "bundler": "metro"
+    },
     "plugins": ["expo-router", "expo-secure-store"],
     "experiments": {
       "typedRoutes": false
