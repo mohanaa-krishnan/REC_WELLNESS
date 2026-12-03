@@ -138,3 +138,18 @@ export const RemarkVisibility = {
   STUDENT_VISIBLE: 'STUDENT_VISIBLE',
 } as const;
 export type RemarkVisibility = (typeof RemarkVisibility)[keyof typeof RemarkVisibility];
+
+export const AvailabilityStatus = {
+  PENDING: 'PENDING',
+  AVAILABLE: 'AVAILABLE',
+  UNAVAILABLE: 'UNAVAILABLE',
+} as const;
+export type AvailabilityStatus = (typeof AvailabilityStatus)[keyof typeof AvailabilityStatus];
+
+export const UnavailabilityReason = {
+  ON_DUTY: 'ON_DUTY',
+  LEAVE: 'LEAVE',
+  ABSENT: 'ABSENT',
+  OTHER: 'OTHER',
+} as const;
+export type UnavailabilityReason = (typeof UnavailabilityReason)[keyof typeof UnavailabilityReason];

@@ -1,4 +1,14 @@
-import type { Role, UserStatus } from './enums';
+import type {
+  AttendanceStatus,
+  AvailabilityStatus,
+  MeetingMode,
+  MeetingStatus,
+  RescheduleStatus,
+  Role,
+  SessionStatus,
+  UnavailabilityReason,
+  UserStatus,
+} from './enums';
 
 /** Pagination envelope used by every paginated list endpoint. */
 export interface PageMeta {
@@ -134,4 +144,151 @@ export interface HealthResponse {
   database: 'up' | 'down';
   uptimeSeconds: number;
   timestamp: string;
+}
+
+// ───────────────────── Phase 3: Core mentoring flow ─────────────────────
+
+export interface MeetingParticipantView {
+  id: string;
+  meetingId: string;
+  studentId: string;
+  mentorId: string;
+  status: AttendanceStatus;
+  availability: AvailabilityStatus;
+  unavailableReason: UnavailabilityReason | null;
+  availabilityNote: string | null;
+  respondedAt: string | null;
+  attendanceMarkedAt: string | null;
+  attendanceMarkedById: string | null;
+  student: PersonRef & { rollNumber: string | null };
+  mentor: PersonRef;
+}
+
+export interface RescheduleRequestView {
+  id: string;
+  meetingId: string;
+  requestedById: string;
+  requestedBy: PersonRef;
+  reason: string;
+  proposedStart: string;
+  proposedEnd: string;
+  mode: MeetingMode;
+  status: RescheduleStatus;
+  decidedById: string | null;
+  decidedBy: PersonRef | null;
+  decidedAt: string | null;
+  decidedNote: string | null;
+  createdAt: string;
+}
+
+export interface SessionView {
+  id: string;
+  meetingId: string;
+  mentorId: string;
+  studentId: string;
+  startedAt: string;
+  endedAt: string | null;
+  status: SessionStatus;
+  mentorRemark: string | null;
+  createdAt: string;
+  updatedAt: string;
+  student: PersonRef & { rollNumber: string | null };
+  mentor: PersonRef;
+  meeting: {
+    id: string;
+    title: string;
+    weekStart: string;
+    scheduledStart: string;
+    scheduledEnd: string;
+    mode: MeetingMode;
+    status: MeetingStatus;
+  };
+}
+
+export interface MeetingView {
+  id: string;
+  departmentId: string | null;
+  department: DepartmentSummary | null;
+  title: string;
+  weekStart: string;
+  scheduledStart: string;
+  scheduledEnd: string;
+  mode: MeetingMode;
+  status: MeetingStatus;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+  participantCount: number;
+  attendedCount: number;
+  pendingAvailabilityCount: number;
+  pendingRescheduleCount: number;
+  /** Present on student/mentor views where a specific participant row applies. */
+  myParticipation?: MeetingParticipantView | null;
+}
+
+export interface MeetingDetailView extends MeetingView {
+  participants: MeetingParticipantView[];
+  sessions: SessionView[];
+  rescheduleRequests: RescheduleRequestView[];
+}
+
+export interface CreateMeetingResponse extends MeetingDetailView {
+  unallocatedStudentCount: number;
+}
+
+export interface StudentDashboardView {
+  upcomingMeeting: MeetingView | null;
+  pendingAcknowledgement: MeetingView | null;
+  attendedSessionsCount: number;
+  pendingSessionsCount: number;
+  completedSessionsCount: number;
+  mentor: (PersonRef & { employeeId: string | null; designation: string | null }) | null;
+  recentRemarks: Array<{
+    sessionId: string;
+    meetingTitle: string;
+    startedAt: string;
+    mentorRemark: string;
+    mentorName: string;
+  }>;
+  unreadNotificationsCount: number;
+}
+
+export interface MentorDashboardView {
+  thisWeekMeetings: MeetingView[];
+  menteeCount: number;
+  attendancePendingCount: number;
+  acknowledgementPendingCount: number;
+  completedSessionsCount: number;
+  missingRemarksCount: number;
+  unreadNotificationsCount: number;
+}
+
+export interface HodDashboardView {
+  departmentId: string | null;
+  totalMeetings: number;
+  completedMeetings: number;
+  meetingCompletionRate: number;
+  totalParticipants: number;
+  attendedParticipants: number;
+  attendanceRate: number;
+  sessionsCompleted: number;
+  pendingRescheduleRequests: number;
+  mentorsWithNoSessions: Array<{
+    id: string;
+    fullName: string;
+    email: string;
+    menteeCount: number;
+  }>;
+}
+
+export interface NotificationView {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  readAt: string | null;
+  sentAt: string | null;
+  createdAt: string;
 }

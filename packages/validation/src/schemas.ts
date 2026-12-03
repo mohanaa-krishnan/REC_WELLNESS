@@ -1,10 +1,16 @@
 import {
+  AttendanceStatus,
+  AvailabilityStatus,
   MAX_PAGE_SIZE,
+  MeetingMode,
+  MeetingStatus,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_PATTERN_SOURCE,
   PASSWORD_POLICY_MESSAGE,
   Role,
+  SessionStatus,
+  UnavailabilityReason,
   UserStatus,
 } from '@rec/shared-types';
 import { z } from 'zod';
@@ -113,3 +119,106 @@ export const paginationQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
 });
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+
+// ───────────────────── Phase 3: Core mentoring flow ─────────────────────
+
+const isoDateTime = z.string().datetime({ offset: true });
+
+export const createMeetingSchema = z
+  .object({
+    title: z.string().trim().min(3).max(160),
+    departmentId: uuid.optional(),
+    weekStart: isoDateTime,
+    scheduledStart: isoDateTime,
+    scheduledEnd: isoDateTime,
+    mode: z.nativeEnum(MeetingMode),
+  })
+  .refine((v) => new Date(v.scheduledEnd).getTime() > new Date(v.scheduledStart).getTime(), {
+    path: ['scheduledEnd'],
+    message: 'scheduledEnd must be after scheduledStart',
+  });
+export type CreateMeetingInput = z.infer<typeof createMeetingSchema>;
+
+export const updateMeetingSchema = z
+  .object({
+    title: z.string().trim().min(3).max(160).optional(),
+    scheduledStart: isoDateTime.optional(),
+    scheduledEnd: isoDateTime.optional(),
+    mode: z.nativeEnum(MeetingMode).optional(),
+    status: z.nativeEnum(MeetingStatus).optional(),
+  })
+  .refine(
+    (v) =>
+      !(v.scheduledStart && v.scheduledEnd) ||
+      new Date(v.scheduledEnd).getTime() > new Date(v.scheduledStart).getTime(),
+    {
+      path: ['scheduledEnd'],
+      message: 'scheduledEnd must be after scheduledStart',
+    },
+  );
+export type UpdateMeetingInput = z.infer<typeof updateMeetingSchema>;
+
+export const acknowledgeMeetingSchema = z
+  .object({
+    availability: z.enum([AvailabilityStatus.AVAILABLE, AvailabilityStatus.UNAVAILABLE]),
+    unavailableReason: z.nativeEnum(UnavailabilityReason).optional(),
+    availabilityNote: z.string().trim().max(500).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.availability === AvailabilityStatus.UNAVAILABLE && !v.unavailableReason) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['unavailableReason'],
+        message: 'Select a reason when marking yourself unavailable',
+      });
+    }
+  });
+export type AcknowledgeMeetingInput = z.infer<typeof acknowledgeMeetingSchema>;
+
+export const markAttendanceItemSchema = z.object({
+  studentId: uuid,
+  status: z.enum([
+    AttendanceStatus.ATTENDED,
+    AttendanceStatus.ABSENT,
+    AttendanceStatus.ON_DUTY,
+    AttendanceStatus.LEAVE,
+  ]),
+});
+
+export const markAttendanceSchema = z.object({
+  records: z.array(markAttendanceItemSchema).min(1).max(200),
+});
+export type MarkAttendanceInput = z.infer<typeof markAttendanceSchema>;
+
+export const createSessionSchema = z.object({
+  meetingId: uuid,
+  studentId: uuid,
+});
+export type CreateSessionInput = z.infer<typeof createSessionSchema>;
+
+export const updateSessionSchema = z.object({
+  mentorRemark: z.string().trim().max(2000).optional(),
+  status: z.nativeEnum(SessionStatus).optional(),
+  endedAt: isoDateTime.optional(),
+});
+export type UpdateSessionInput = z.infer<typeof updateSessionSchema>;
+
+export const createRescheduleSchema = z
+  .object({
+    reason: z.string().trim().min(5, 'Please explain the reason (min 5 characters)').max(500),
+    proposedStart: isoDateTime,
+    proposedEnd: isoDateTime,
+    mode: z.nativeEnum(MeetingMode),
+  })
+  .refine((v) => new Date(v.proposedEnd).getTime() > new Date(v.proposedStart).getTime(), {
+    path: ['proposedEnd'],
+    message: 'proposedEnd must be after proposedStart',
+  });
+export type CreateRescheduleInput = z.infer<typeof createRescheduleSchema>;
+
+export const decideRescheduleSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED']),
+  decidedNote: z.string().trim().max(500).optional(),
+  allowOutsideWeek: z.boolean().optional(),
+});
+export type DecideRescheduleInput = z.infer<typeof decideRescheduleSchema>;
