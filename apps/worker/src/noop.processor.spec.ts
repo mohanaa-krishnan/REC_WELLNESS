@@ -1,6 +1,7 @@
 import type { Job } from 'bullmq';
 
-import { NoopJobData, NoopJobResult, processNoopJob } from './noop.processor';
+import type { NoopJobData, NoopJobResult } from './noop.processor';
+import { processNoopJob } from './noop.processor';
 
 describe('processNoopJob', () => {
   it('echoes the job message and reports a processing timestamp', async () => {
