@@ -7,15 +7,17 @@ interface PageScrollProps {
   children: React.ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
+  maxWidth?: number;
 }
 
 /**
- * Full-bleed warm alabaster canvas on mobile; cleanly centered max-680px column on wide web screens.
+ * Full-bleed warm alabaster canvas on mobile; cleanly centered column on wide web screens.
  */
 export function PageScroll({
   children,
   refreshing = false,
   onRefresh,
+  maxWidth = 680,
 }: PageScrollProps): React.JSX.Element {
   return (
     <ScrollView
@@ -32,7 +34,7 @@ export function PageScroll({
         ) : undefined
       }
     >
-      <View style={styles.inner}>{children}</View>
+      <View style={[styles.inner, { maxWidth }]}>{children}</View>
     </ScrollView>
   );
 }

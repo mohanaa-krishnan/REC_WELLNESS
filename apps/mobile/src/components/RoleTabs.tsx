@@ -53,6 +53,7 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }): React.JSX.Element {
           name={tab.name}
           options={{
             title: tab.title,
+            headerTitle: tab.name === 'index' ? 'REC Student Wellness' : tab.title,
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons name={tab.icon} color={color} size={size} />
             ),

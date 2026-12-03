@@ -37,6 +37,32 @@ export function formatIstDateTime(iso: string): string {
   return `${p.dayNum} ${p.monthName} ${p.year}, ${p.time} IST`;
 }
 
+/** Formats only the IST time window, e.g. "2:00 PM – 4:00 PM IST". */
+export function formatIstTimeRange(startIso: string, endIso: string): string {
+  const s = toIstParts(startIso);
+  const e = toIstParts(endIso);
+  return `${s.time} – ${e.time} IST`;
+}
+
+/** Extracts calendar badge parts in IST for structured appointment tiles. */
+export function getIstCalendarBadge(iso: string): {
+  weekday: string;
+  day: string;
+  month: string;
+} {
+  const p = toIstParts(iso);
+  return {
+    weekday: p.dayName.toUpperCase(),
+    day: String(p.dayNum),
+    month: p.monthName.toUpperCase(),
+  };
+}
+
+/** Formats today's date in IST, e.g. "Thu, 3 Dec 2026". */
+export function formatIstToday(): string {
+  return formatIstDate(new Date().toISOString());
+}
+
 /** Converts an IST local date ("YYYY-MM-DD") and time ("HH:mm") to a UTC ISO string. */
 export function istDateTimeToUtcIso(dateStr: string, timeStr: string): string | null {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
