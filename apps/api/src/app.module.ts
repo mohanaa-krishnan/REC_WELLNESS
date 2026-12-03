@@ -11,6 +11,7 @@ import { AuthModule } from './auth/auth.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { LoggingInterceptor } from './common/logging.interceptor';
 import { type Env, validateEnv } from './config/env';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { DepartmentsModule } from './departments/departments.module';
 import { HealthModule } from './health/health.module';
 import { MeetingsModule } from './meetings/meetings.module';
@@ -19,6 +20,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { JwtAuthGuard } from './rbac/jwt-auth.guard';
 import { PermissionsGuard } from './rbac/permissions.guard';
 import { RbacModule } from './rbac/rbac.module';
+import { ReschedulesModule } from './reschedules/reschedules.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { UsersModule } from './users/users.module';
 
@@ -48,6 +50,8 @@ import { UsersModule } from './users/users.module';
     AllocationsModule,
     MeetingsModule,
     SessionsModule,
+    ReschedulesModule,
+    DashboardModule,
     HealthModule,
   ],
   providers: [
