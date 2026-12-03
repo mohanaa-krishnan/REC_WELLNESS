@@ -74,18 +74,18 @@ export default function MeetingDetailPage(): React.JSX.Element {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="space-y-4">
+      <div className="w-full space-y-4 p-6">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-96" />
-        <Skeleton className="h-40 w-full rounded-xl" />
-        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-56 w-full" />
       </div>
     );
   }
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
-      <div className="space-y-4">
+      <div className="w-full space-y-4 p-6">
         <p className="text-sm text-destructive">Unable to load meeting detail.</p>
         <Button asChild variant="outline">
           <Link href="/meetings">
@@ -100,8 +100,8 @@ export default function MeetingDetailPage(): React.JSX.Element {
   const meeting = detailQuery.data;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex w-full flex-1 flex-col">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-6 py-5">
         <div>
           <Link
             href="/meetings"
@@ -162,14 +162,16 @@ export default function MeetingDetailPage(): React.JSX.Element {
             require an explicit HOD/Admin override.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="p-0">
           {meeting.rescheduleRequests.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No reschedule requests for this meeting.</p>
+            <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground">
+              No reschedule requests for this meeting.
+            </p>
           ) : (
             meeting.rescheduleRequests.map((req) => (
               <div
                 key={req.id}
-                className="space-y-3 rounded-lg border border-border bg-secondary/25 p-4"
+                className="space-y-3 border-t border-border bg-background/40 px-6 py-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>

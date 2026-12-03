@@ -68,7 +68,7 @@ const NAV_ITEMS: NavItem[] = [
 
 function RecBrandMark(): React.JSX.Element {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#681C98] border border-[#F0C040]/70 text-white">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F0C040]/70 bg-[#681C98] text-white">
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
         <path
           d="M6.5 19V5.5h5.8c2.6 0 4.2 1.3 4.2 3.6 0 1.8-1 3.1-2.8 3.5L17.2 19h-2.9l-3.1-6H9.2V19H6.5Z"
@@ -115,7 +115,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
           href={item.href}
           onClick={() => setMobileMenuOpen(false)}
           className={cn(
-            'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0C040]',
+            'flex items-center gap-3 px-5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F0C040]',
             active
               ? 'bg-[#681C98] text-white'
               : 'text-[#A8A3B5] hover:bg-[#23212A] hover:text-white',
@@ -128,12 +128,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
     });
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between px-1 pb-6 pt-1">
+        <div className="flex h-14 items-center justify-between border-b border-[#26242E] px-5">
           <Link
             href="/dashboard"
-            className="flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0C040]"
+            className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0C040]"
             onClick={() => setMobileMenuOpen(false)}
           >
             <RecBrandMark />
@@ -142,13 +142,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
                 REC Wellness
               </div>
               <div className="text-[11px] text-[#A8A3B5]">
-                {user?.role === Role.HOD ? 'HOD Workspace' : 'Admin Workspace'}
+                {user?.role === Role.HOD ? 'HOD Portal' : 'Admin Portal'}
               </div>
             </div>
           </Link>
           <button
             type="button"
-            className="rounded-full p-1.5 text-[#A8A3B5] hover:bg-[#23212A] hover:text-white lg:hidden"
+            className="p-1.5 text-[#A8A3B5] hover:bg-[#23212A] hover:text-white lg:hidden"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation"
           >
@@ -156,22 +156,26 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
           </button>
         </div>
 
-        <nav className="space-y-5" aria-label="Primary navigation">
-          <div className="space-y-1">
-            <div className="px-3.5 pb-1.5 text-[11px] font-medium text-[#757084]">General</div>
+        <nav className="py-4 space-y-5" aria-label="Primary navigation">
+          <div>
+            <div className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#757084]">
+              General
+            </div>
             {renderNavList(generalNav)}
           </div>
-          <div className="space-y-1">
-            <div className="px-3.5 pb-1.5 text-[11px] font-medium text-[#757084]">Directory</div>
+          <div>
+            <div className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#757084]">
+              Directory
+            </div>
             {renderNavList(directoryNav)}
           </div>
         </nav>
       </div>
 
-      <div className="space-y-2.5 border-t border-[#26242E] pt-4">
+      <div className="border-t border-[#26242E]">
         {user ? (
-          <div className="flex items-center gap-2.5 rounded-2xl bg-[#222029] px-3 py-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAE0F7] text-xs font-bold text-[#4B1370]">
+          <div className="flex items-center gap-3 border-b border-[#26242E] bg-[#1D1B22] px-5 py-3.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAE0F7] text-xs font-bold text-[#4B1370]">
               {initials(user.fullName)}
             </div>
             <div className="min-w-0 flex-1">
@@ -183,7 +187,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
         <button
           type="button"
           onClick={() => void handleLogout()}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#B5B0C2] transition-colors hover:bg-[#23212A] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F0C040]"
+          className="flex w-full items-center gap-3 px-5 py-3.5 text-sm font-medium text-[#B5B0C2] transition-colors hover:bg-[#23212A] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F0C040]"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           <span>Sign out</span>
@@ -193,88 +197,63 @@ export function DashboardShell({ children }: { children: React.ReactNode }): Rea
   );
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Desktop floating obsidian rail */}
-      <div className="hidden shrink-0 p-3 lg:block">
-        <aside className="sticky top-3 flex h-[calc(100vh-1.5rem)] w-60 flex-col rounded-[24px] bg-[#16151A] text-white">
-          {sidebarContent}
-        </aside>
-      </div>
+    <div className="flex min-h-screen w-full bg-card">
+      {/* Desktop flush full-height obsidian rail */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-[#26242E] bg-[#16151A] text-white lg:flex">
+        {sidebarContent}
+      </aside>
 
-      {/* Mobile slide-over obsidian rail */}
+      {/* Mobile slide-over flush obsidian rail */}
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-[#16151A]/55"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 m-3 flex w-64 flex-col rounded-[24px] bg-[#16151A] text-white">
+          <aside className="relative z-10 flex h-full w-64 flex-col bg-[#16151A] text-white">
             {sidebarContent}
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Flat matte utility bar matching warm linen ground (zero glassmorphism) */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-background px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        {/* Flush edge-to-edge top utility header */}
+        <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-4 border-b border-border bg-card px-5 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:bg-secondary lg:hidden"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
             </button>
 
-            <div className="flex min-w-0 items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2 text-sm">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFE6F8] text-[#681C98]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-              </span>
+            <div className="flex min-w-0 items-center gap-2.5 text-sm">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#681C98]" />
               <span className="truncate font-medium text-foreground">
                 {user?.role === Role.HOD && user.department
                   ? `${user.department.name} (${user.department.code})`
                   : 'Rajalakshmi Engineering College — All Departments'}
               </span>
             </div>
-
-            <div className="hidden items-center gap-1.5 xl:flex">
-              {visibleNav.slice(1, 4).map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                      active
-                        ? 'border-[#D7C4EF] bg-[#EAE0F7] text-[#4B1370]'
-                        : 'border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground',
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
           </div>
 
           {user ? (
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-3">
               <StatusBadge
                 value={user.role}
                 label={user.role === Role.SUPER_ADMIN ? 'Super Admin' : 'Head of Department'}
               />
-              <div className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#16151A] text-xs font-semibold text-white sm:flex">
+              <div className="hidden h-8 w-8 items-center justify-center rounded-full bg-[#16151A] text-xs font-semibold text-white sm:flex">
                 {initials(user.fullName)}
               </div>
             </div>
           ) : null}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-2 sm:px-6 lg:px-8">
-          {children}
-        </main>
+        {/* Full-bleed edge-to-edge workspace filling 100% length and breadth */}
+        <main className="flex w-full flex-1 flex-col bg-card">{children}</main>
       </div>
     </div>
   );

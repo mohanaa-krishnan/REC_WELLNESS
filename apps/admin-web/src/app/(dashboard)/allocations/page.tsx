@@ -111,8 +111,8 @@ export default function AllocationsPage(): React.JSX.Element {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex w-full flex-1 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Mentor Allocations</h1>
           <p className="mt-1 text-sm text-muted-foreground">

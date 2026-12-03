@@ -134,8 +134,8 @@ export default function MeetingsPage(): React.JSX.Element {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex w-full flex-1 flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Weekly Meetings</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -262,8 +262,8 @@ export default function MeetingsPage(): React.JSX.Element {
         <div
           className={
             createNotice.kind === 'warning'
-              ? 'flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900'
-              : 'flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900'
+              ? 'flex items-start justify-between gap-3 border-t border-[#E6CE97] bg-[#F5E6C4] px-6 py-3 text-sm text-[#543A07]'
+              : 'flex items-start justify-between gap-3 border-t border-[#B8DEC4] bg-[#DCEEE2] px-6 py-3 text-sm text-[#14472A]'
           }
         >
           <div className="flex items-start gap-2.5">

@@ -7,7 +7,7 @@ export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     <div
       ref={ref}
       className={cn(
-        'rounded-[22px] border border-border bg-card text-card-foreground',
+        'w-full border-t border-border bg-card text-card-foreground',
         className,
       )}
       {...props}
@@ -18,7 +18,7 @@ Card.displayName = 'Card';
 
 export const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('flex flex-col space-y-1 p-5 sm:p-6', className)} {...props} />
+    <div ref={ref} className={cn('flex flex-col space-y-1 px-6 py-4', className)} {...props} />
   ),
 );
 CardHeader.displayName = 'CardHeader';
@@ -45,7 +45,7 @@ CardDescription.displayName = 'CardDescription';
 
 export const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('p-5 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
+    <div ref={ref} className={cn('px-6 pb-6 pt-0', className)} {...props} />
   ),
 );
 CardContent.displayName = 'CardContent';

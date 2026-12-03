@@ -49,7 +49,7 @@ Unified **Operate-mode** institutional UI system shared across the Next.js Admin
 ## 3. Typography & Layout Rules
 
 - **Web & Expo Web font:** `Inter` (`--font-inter`) with `tabular-nums` on counts, dates, roll numbers, and table metrics.
-- **Admin shell:** Floating rounded obsidian left rail (`#16151A`, `rounded-[24px]`, `m-3`) collapsing into a slide-over drawer below `lg`, paired with a flat warm-linen top utility bar (pill scope indicator + quick links) and a 12-column asymmetric bento grid (`max-w-6xl`).
+- **Admin shell:** Full-height flush obsidian left rail (`#16151A`, edge-to-edge, no floating margins) collapsing into a flush slide-over drawer below `lg`, paired with a full-width top header bar and an edge-to-edge workspace (`w-full`, full length and breadth, zero floating boxes or `max-w-*` containment) structured with `1px` architectural hairlines and full-bleed matte KPI bands.
 - **Mobile / Expo Web layout:** Warm linen canvas (`PageScroll`) that stays full-bleed on phones and expands into a responsive 2-column bento (`maxWidth: 1040`) on wide desktop web screens.
 - **Hard guardrails:**
   - Zero glassmorphism (`backdrop-blur`, translucent glass cards, or blurred overlays).
