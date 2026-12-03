@@ -13,6 +13,8 @@ import { LoggingInterceptor } from './common/logging.interceptor';
 import { type Env, validateEnv } from './config/env';
 import { DepartmentsModule } from './departments/departments.module';
 import { HealthModule } from './health/health.module';
+import { MeetingsModule } from './meetings/meetings.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { JwtAuthGuard } from './rbac/jwt-auth.guard';
 import { PermissionsGuard } from './rbac/permissions.guard';
@@ -37,11 +39,13 @@ import { UsersModule } from './users/users.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuditModule,
+    NotificationsModule,
     RbacModule,
     AuthModule,
     UsersModule,
     DepartmentsModule,
     AllocationsModule,
+    MeetingsModule,
     HealthModule,
   ],
   providers: [

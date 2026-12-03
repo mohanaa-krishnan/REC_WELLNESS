@@ -10,6 +10,18 @@ export interface UserTarget {
   departmentId: string | null;
 }
 
+export interface MeetingTarget {
+  id: string;
+  departmentId: string | null;
+}
+
+export interface SessionTarget {
+  id: string;
+  mentorId: string;
+  studentId: string;
+  studentDepartmentId: string | null;
+}
+
 /**
  * Resource-level authorization. Role/permission checks (PermissionsGuard) say what an endpoint
  * is *for*; this service says which *records* the caller may touch.
@@ -91,5 +103,155 @@ export class AccessPolicyService {
       );
     }
     return false;
+  }
+
+  // ───────────────────── Phase 3: Core mentoring policies ─────────────────────
+
+  /** Can the actor view this meeting? */
+  async canReadMeeting(actor: AuthUser, meeting: MeetingTarget): Promise<boolean> {
+    switch (actor.role) {
+      case Role.SUPER_ADMIN:
+        return true;
+      case Role.HOD:
+        return actor.departmentId !== null && meeting.departmentId === actor.departmentId;
+      case Role.FACULTY_MENTOR: {
+        const participant = await this.prisma.meetingParticipant.findFirst({
+          where: { meetingId: meeting.id, mentorId: actor.id },
+          select: { id: true },
+        });
+        return participant !== null;
+      }
+      case Role.STUDENT: {
+        const participant = await this.prisma.meetingParticipant.findUnique({
+          where: { meetingId_studentId: { meetingId: meeting.id, studentId: actor.id } },
+          select: { id: true },
+        });
+        return participant !== null;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** Can the actor create or edit a meeting in this department? */
+  canManageMeeting(actor: AuthUser, departmentId: string | null): boolean {
+    if (actor.role === Role.SUPER_ADMIN) {
+      return true;
+    }
+    if (actor.role === Role.HOD) {
+      return actor.departmentId !== null && departmentId === actor.departmentId;
+    }
+    return false;
+  }
+
+  /**
+   * Can the actor mark attendance for a specific student in a meeting?
+   * - SUPER_ADMIN: any
+   * - HOD: students in their own department
+   * - FACULTY_MENTOR: ONLY students actively allocated to them
+   */
+  async canMarkAttendance(
+    actor: AuthUser,
+    studentId: string,
+    meetingDepartmentId: string | null,
+  ): Promise<boolean> {
+    switch (actor.role) {
+      case Role.SUPER_ADMIN:
+        return true;
+      case Role.HOD:
+        return actor.departmentId !== null && meetingDepartmentId === actor.departmentId;
+      case Role.FACULTY_MENTOR:
+        return this.isActiveMentorOf(actor.id, studentId);
+      default:
+        return false;
+    }
+  }
+
+  /**
+   * Can the actor request a reschedule for this meeting?
+   * - SUPER_ADMIN: all
+   * - HOD: own department
+   * - FACULTY_MENTOR: only meetings containing at least one of their actively allocated mentees (never another department)
+   * - STUDENT: only meetings they participate in
+   */
+  async canRequestReschedule(actor: AuthUser, meeting: MeetingTarget): Promise<boolean> {
+    switch (actor.role) {
+      case Role.SUPER_ADMIN:
+        return true;
+      case Role.HOD:
+        return actor.departmentId !== null && meeting.departmentId === actor.departmentId;
+      case Role.FACULTY_MENTOR: {
+        if (
+          meeting.departmentId !== null &&
+          actor.departmentId !== null &&
+          meeting.departmentId !== actor.departmentId
+        ) {
+          return false;
+        }
+        const participant = await this.prisma.meetingParticipant.findFirst({
+          where: {
+            meetingId: meeting.id,
+            mentorId: actor.id,
+            student: {
+              studentAllocations: {
+                some: { mentorId: actor.id, isActive: true },
+              },
+            },
+          },
+          select: { id: true },
+        });
+        return participant !== null;
+      }
+      case Role.STUDENT: {
+        const participant = await this.prisma.meetingParticipant.findUnique({
+          where: { meetingId_studentId: { meetingId: meeting.id, studentId: actor.id } },
+          select: { id: true },
+        });
+        return participant !== null;
+      }
+      default:
+        return false;
+    }
+  }
+
+  /** Can the actor approve or reject a reschedule request? HOD (own department) and SUPER_ADMIN only. */
+  canDecideReschedule(actor: AuthUser, meetingDepartmentId: string | null): boolean {
+    if (actor.role === Role.SUPER_ADMIN) {
+      return true;
+    }
+    if (actor.role === Role.HOD) {
+      return actor.departmentId !== null && meetingDepartmentId === actor.departmentId;
+    }
+    return false;
+  }
+
+  /** Can the actor read this session record? Never allows a student to view another student's session. */
+  canReadSession(actor: AuthUser, session: SessionTarget): boolean {
+    switch (actor.role) {
+      case Role.SUPER_ADMIN:
+        return true;
+      case Role.HOD:
+        return actor.departmentId !== null && session.studentDepartmentId === actor.departmentId;
+      case Role.FACULTY_MENTOR:
+        return session.mentorId === actor.id;
+      case Role.STUDENT:
+        return session.studentId === actor.id;
+      default:
+        return false;
+    }
+  }
+
+  /** Can the actor update/complete this session record? */
+  canManageSession(actor: AuthUser, session: SessionTarget): boolean {
+    switch (actor.role) {
+      case Role.SUPER_ADMIN:
+        return true;
+      case Role.HOD:
+        return actor.departmentId !== null && session.studentDepartmentId === actor.departmentId;
+      case Role.FACULTY_MENTOR:
+        return session.mentorId === actor.id;
+      default:
+        return false;
+    }
   }
 }
