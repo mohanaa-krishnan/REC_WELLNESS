@@ -1,9 +1,15 @@
-import { MD3LightTheme, type MD3Theme } from 'react-native-paper';
+import { Platform } from 'react-native';
+import { configureFonts, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
 /**
  * Shared REC Wellness Warm Institutional design tokens.
- * Mirrors apps/admin-web/src/app/globals.css so web and mobile feel like one cohesive product.
+ * Mirrors apps/admin-web/src/app/globals.css and Inter typography so web and mobile match identically.
  */
+export const fontFamily = Platform.select({
+  web: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  default: undefined,
+});
+
 export const palette = {
   bg: '#F8F7F4',
   surface: '#FFFFFF',
@@ -42,14 +48,23 @@ export const palette = {
 
 export const radius = {
   sm: 6,
-  md: 10,
-  lg: 14,
+  md: 8,
+  lg: 12,
   pill: 999,
 } as const;
 
+const fonts = fontFamily
+  ? configureFonts({
+      config: {
+        fontFamily,
+      },
+    })
+  : MD3LightTheme.fonts;
+
 export const recPaperTheme: MD3Theme = {
   ...MD3LightTheme,
-  roundness: 10,
+  roundness: 8,
+  fonts,
   colors: {
     ...MD3LightTheme.colors,
     primary: palette.primary,
