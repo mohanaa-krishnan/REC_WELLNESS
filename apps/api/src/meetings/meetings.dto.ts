@@ -1,11 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  AttendanceStatus,
   AvailabilityStatus,
   MeetingMode,
   MeetingStatus,
   UnavailabilityReason,
 } from '@rec/shared-types';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsDateString,
   IsEnum,
   IsIn,
@@ -14,6 +19,7 @@ import {
   IsUUID,
   MaxLength,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 
 import { PaginationQueryDto } from '../common/pagination';
@@ -113,4 +119,36 @@ export class AcknowledgeMeetingDto {
   @IsString()
   @MaxLength(500)
   availabilityNote?: string;
+}
+
+export class MarkAttendanceItemDto {
+  @ApiProperty({ description: 'Student user id' })
+  @IsUUID()
+  studentId!: string;
+
+  @ApiProperty({
+    enum: [
+      AttendanceStatus.ATTENDED,
+      AttendanceStatus.ABSENT,
+      AttendanceStatus.ON_DUTY,
+      AttendanceStatus.LEAVE,
+    ],
+  })
+  @IsIn([
+    AttendanceStatus.ATTENDED,
+    AttendanceStatus.ABSENT,
+    AttendanceStatus.ON_DUTY,
+    AttendanceStatus.LEAVE,
+  ])
+  status!: 'ATTENDED' | 'ABSENT' | 'ON_DUTY' | 'LEAVE';
+}
+
+export class MarkAttendanceDto {
+  @ApiProperty({ type: [MarkAttendanceItemDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => MarkAttendanceItemDto)
+  records!: MarkAttendanceItemDto[];
 }

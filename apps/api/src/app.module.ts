@@ -19,6 +19,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { JwtAuthGuard } from './rbac/jwt-auth.guard';
 import { PermissionsGuard } from './rbac/permissions.guard';
 import { RbacModule } from './rbac/rbac.module';
+import { SessionsModule } from './sessions/sessions.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module';
     DepartmentsModule,
     AllocationsModule,
     MeetingsModule,
+    SessionsModule,
     HealthModule,
   ],
   providers: [

@@ -34,6 +34,7 @@ import {
   AcknowledgeMeetingDto,
   CreateMeetingDto,
   ListMeetingsQueryDto,
+  MarkAttendanceDto,
   UpdateMeetingDto,
 } from './meetings.dto';
 import { MeetingsService } from './meetings.service';
@@ -124,5 +125,22 @@ export class MeetingsController {
     @Body() dto: AcknowledgeMeetingDto,
   ): Promise<MeetingParticipantView> {
     return this.meetings.acknowledge(actor, id, dto);
+  }
+
+  @Post(':id/attendance')
+  @HttpCode(200)
+  @RequirePermissions(Permission.ATTENDANCE_MARK)
+  @Audited({ entityType: 'MeetingParticipant', action: 'attendance.mark' })
+  @ApiOperation({
+    summary: 'Mark attendance (ATTENDED | ABSENT | ON_DUTY | LEAVE) for meeting participants',
+  })
+  @ApiOkResponse({ description: 'Updated participant records' })
+  @ApiForbiddenResponse({ description: 'Mentor is not actively allocated to one or more students' })
+  markAttendance(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: MarkAttendanceDto,
+  ): Promise<MeetingParticipantView[]> {
+    return this.meetings.markAttendance(actor, id, dto);
   }
 }

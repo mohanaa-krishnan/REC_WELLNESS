@@ -30,6 +30,7 @@ import {
   AcknowledgeMeetingDto,
   CreateMeetingDto,
   ListMeetingsQueryDto,
+  MarkAttendanceDto,
   UpdateMeetingDto,
 } from './meetings.dto';
 import {
@@ -336,6 +337,92 @@ export class MeetingsService {
     });
 
     return toParticipantView(updated);
+  }
+
+  /**
+   * Marks attendance (ATTENDED | ABSENT | ON_DUTY | LEAVE) for one or more participants.
+   * Mentors may only mark attendance for students actively allocated to them (403 otherwise).
+   * Notifies each student whose attendance was marked.
+   */
+  async markAttendance(
+    actor: AuthUser,
+    meetingId: string,
+    dto: MarkAttendanceDto,
+  ): Promise<MeetingParticipantView[]> {
+    const meeting = await this.prisma.meeting.findUnique({
+      where: { id: meetingId },
+      select: { id: true, title: true, departmentId: true, status: true },
+    });
+    if (!meeting) {
+      throw new NotFoundException('Meeting not found');
+    }
+    if (meeting.status === MeetingStatus.CANCELLED) {
+      throw new BadRequestException('Cannot mark attendance for a cancelled meeting');
+    }
+
+    // Deduplicate by studentId (last entry wins if repeated in payload)
+    const uniqueRecords = new Map<string, MarkAttendanceDto['records'][number]>();
+    for (const rec of dto.records) {
+      uniqueRecords.set(rec.studentId, rec);
+    }
+    const items = Array.from(uniqueRecords.values());
+
+    const participants = await this.prisma.meetingParticipant.findMany({
+      where: { meetingId, studentId: { in: items.map((i) => i.studentId) } },
+      select: { id: true, studentId: true, mentorId: true },
+    });
+    const byStudentId = new Map(participants.map((p) => [p.studentId, p]));
+
+    // Authorize every single student before writing anything
+    for (const item of items) {
+      const allowed = await this.policy.canMarkAttendance(
+        actor,
+        item.studentId,
+        meeting.departmentId,
+      );
+      if (!allowed) {
+        throw new ForbiddenException(
+          'You can only mark attendance for students actively allocated to you',
+        );
+      }
+      if (!byStudentId.has(item.studentId)) {
+        throw new NotFoundException(`Student ${item.studentId} is not a participant in this meeting`);
+      }
+    }
+
+    const now = new Date();
+    const updatedRows = await this.prisma.$transaction(async (tx) => {
+      const results: ParticipantRow[] = [];
+      for (const item of items) {
+        const participant = byStudentId.get(item.studentId);
+        if (!participant) continue;
+        const row = await tx.meetingParticipant.update({
+          where: { id: participant.id },
+          data: {
+            status: item.status,
+            attendanceMarkedAt: now,
+            attendanceMarkedById: actor.id,
+          },
+          include: participantInclude,
+        });
+        results.push(row);
+      }
+
+      await this.notifications.createMany(
+        items.map((item) => ({
+          userId: item.studentId,
+          type: 'ATTENDANCE_MARKED',
+          title: `Attendance updated: ${meeting.title}`,
+          body: `Your attendance was marked as ${item.status.replace('_', ' ')}.`,
+          data: { meetingId: meeting.id, status: item.status },
+        })),
+        tx,
+      );
+
+      return results;
+    });
+
+    return updatedRows.map(toParticipantView);
   }
 
   private scopeWhere(actor: AuthUser): Prisma.MeetingWhereInput {
