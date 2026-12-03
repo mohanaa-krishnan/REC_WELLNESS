@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   AttendanceStatus,
   MeetingMode,
@@ -8,10 +9,9 @@ import { createRescheduleSchema } from '@rec/validation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Button,
-  Card,
   Chip,
   Dialog,
   HelperText,
@@ -27,8 +27,11 @@ import {
   markAttendance,
   requestReschedule,
 } from '../../../src/api/client';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
+import { StatusPill } from '../../../src/components/StatusPill';
 import { formatIstSlot, humanizeEnum, istDateTimeToUtcIso } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
 
 type MarkableStatus = 'ATTENDED' | 'ABSENT' | 'ON_DUTY' | 'LEAVE';
 
@@ -45,7 +48,10 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
   const queryClient = useQueryClient();
 
   const [draftStatuses, setDraftStatuses] = useState<Record<string, MarkableStatus>>({});
-  const [attendanceFeedback, setAttendanceFeedback] = useState<string | null>(null);
+  const [attendanceFeedback, setAttendanceFeedback] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   // Reschedule modal state
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -84,12 +90,13 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['meetings'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard', 'mentor'] });
-      setAttendanceFeedback('Attendance saved.');
+      setAttendanceFeedback({ kind: 'success', text: 'Attendance saved and students notified.' });
     },
     onError: (err) => {
-      setAttendanceFeedback(
-        err instanceof ApiError ? err.message : 'Unable to save attendance. Check your network.',
-      );
+      setAttendanceFeedback({
+        kind: 'error',
+        text: err instanceof ApiError ? err.message : 'Unable to save attendance. Check your network.',
+      });
     },
   });
 
@@ -141,7 +148,10 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
       status,
     }));
     if (records.length === 0) {
-      setAttendanceFeedback('Select attendance for at least one student first.');
+      setAttendanceFeedback({
+        kind: 'error',
+        text: 'Select an attendance status for at least one student first.',
+      });
       return;
     }
     attendanceMutation.mutate(records);
@@ -170,32 +180,38 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
 
   return (
     <>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={detailQuery.isRefetching}
-            onRefresh={() => void detailQuery.refetch()}
-          />
-        }
+      <PageScroll
+        refreshing={detailQuery.isRefetching}
+        onRefresh={() => void detailQuery.refetch()}
       >
-        <Card style={styles.card}>
-          <Card.Content>
-            <Text variant="titleLarge">{meeting.title}</Text>
-            <Text variant="bodyMedium" style={styles.mt4}>
+        <View style={styles.card}>
+          <View style={styles.cardTop}>
+            <Text variant="titleLarge" style={styles.cardTitle}>
+              {meeting.title}
+            </Text>
+            <StatusPill value={meeting.status} />
+          </View>
+          <View style={styles.metaRow}>
+            <MaterialCommunityIcons
+              name="clock-outline"
+              size={15}
+              color={palette.inkSecondary}
+            />
+            <Text variant="bodySmall" style={styles.metaText}>
               {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
             </Text>
-            <View style={styles.chips}>
-              <Chip compact>{humanizeEnum(meeting.mode)}</Chip>
-              <Chip compact>{humanizeEnum(meeting.status)}</Chip>
-              <Chip compact>
-                Attended: {meeting.attendedCount}/{meeting.participantCount}
-              </Chip>
-            </View>
-          </Card.Content>
-          <Card.Actions>
+          </View>
+          <View style={styles.pillsRow}>
+            <StatusPill value={meeting.mode} />
+            <StatusPill
+              value={meeting.attendedCount === meeting.participantCount ? 'ATTENDED' : 'INVITED'}
+              label={`Attended: ${meeting.attendedCount}/${meeting.participantCount}`}
+            />
+          </View>
+          <View style={styles.actionRow}>
             <Button
+              mode="outlined"
+              compact
               disabled={!canReschedule}
               onPress={() => {
                 setRescheduleError(null);
@@ -203,27 +219,30 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
                 setRescheduleOpen(true);
               }}
             >
-              {hasPendingReschedule ? 'Reschedule Pending' : 'Request Reschedule'}
+              {hasPendingReschedule ? 'Reschedule Request Pending' : 'Request Reschedule'}
             </Button>
-          </Card.Actions>
-        </Card>
+          </View>
+        </View>
 
         {meeting.rescheduleRequests.length > 0 ? (
-          <Card style={styles.card}>
-            <Card.Title title="Reschedule Requests" />
-            <Card.Content>
-              {meeting.rescheduleRequests.map((req) => (
-                <View key={req.id} style={styles.mb8}>
-                  <Text variant="titleSmall">
-                    {humanizeEnum(req.status)} · {formatIstSlot(req.proposedStart, req.proposedEnd)}
+          <>
+            <Text variant="titleMedium" style={styles.sectionTitle}>
+              Reschedule Requests
+            </Text>
+            {meeting.rescheduleRequests.map((req) => (
+              <View key={req.id} style={styles.card}>
+                <View style={styles.cardTop}>
+                  <Text variant="titleSmall" style={styles.cardTitle}>
+                    {formatIstSlot(req.proposedStart, req.proposedEnd)}
                   </Text>
-                  <Text variant="bodySmall" style={styles.muted}>
-                    {humanizeEnum(req.mode)} — {req.reason}
-                  </Text>
+                  <StatusPill value={req.status} />
                 </View>
-              ))}
-            </Card.Content>
-          </Card>
+                <Text variant="bodySmall" style={styles.metaText}>
+                  {humanizeEnum(req.mode)} — {req.reason}
+                </Text>
+              </View>
+            ))}
+          </>
         ) : null}
 
         <Text variant="titleMedium" style={styles.sectionTitle}>
@@ -232,6 +251,7 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
 
         {meeting.participants.length === 0 ? (
           <EmptyState
+            icon="account-group-outline"
             title="No mentees in this meeting"
             description="No active mentees assigned to you are linked to this meeting."
           />
@@ -240,47 +260,64 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
             {meeting.participants.map((p) => {
               const chosen = draftStatuses[p.studentId];
               return (
-                <Card key={p.id} style={styles.card}>
-                  <Card.Content>
-                    <Text variant="titleMedium">{p.student.fullName}</Text>
-                    <Text variant="bodySmall" style={styles.muted}>
-                      {p.student.rollNumber ?? p.student.email} · Availability:{' '}
-                      {humanizeEnum(p.availability)}
-                      {p.unavailableReason ? ` (${humanizeEnum(p.unavailableReason)})` : ''}
+                <View key={p.id} style={styles.card}>
+                  <View style={styles.cardTop}>
+                    <Text variant="titleSmall" style={styles.cardTitle}>
+                      {p.student.fullName}
                     </Text>
-                    {p.availabilityNote ? (
-                      <Text variant="bodySmall" style={styles.muted}>
-                        Note: {p.availabilityNote}
-                      </Text>
-                    ) : null}
-                    <View style={styles.chips}>
-                      {ATTENDANCE_OPTIONS.map((opt) => (
-                        <Chip
-                          key={opt}
-                          compact
-                          selected={chosen === opt}
-                          onPress={() =>
-                            setDraftStatuses((prev) => ({ ...prev, [p.studentId]: opt }))
-                          }
-                        >
-                          {humanizeEnum(opt)}
-                        </Chip>
-                      ))}
-                    </View>
-                  </Card.Content>
-                </Card>
+                    <StatusPill
+                      value={p.availability}
+                      label={`Avail: ${humanizeEnum(p.availability)}`}
+                    />
+                  </View>
+                  <Text variant="bodySmall" style={styles.metaText}>
+                    {p.student.rollNumber ?? p.student.email}
+                    {p.unavailableReason ? ` · Reason: ${humanizeEnum(p.unavailableReason)}` : ''}
+                  </Text>
+                  {p.availabilityNote ? (
+                    <Text variant="bodySmall" style={styles.noteLine}>
+                      Note: {p.availabilityNote}
+                    </Text>
+                  ) : null}
+                  <View style={styles.pillsRow}>
+                    {ATTENDANCE_OPTIONS.map((opt) => (
+                      <Chip
+                        key={opt}
+                        compact
+                        selected={chosen === opt}
+                        onPress={() =>
+                          setDraftStatuses((prev) => ({ ...prev, [p.studentId]: opt }))
+                        }
+                      >
+                        {humanizeEnum(opt)}
+                      </Chip>
+                    ))}
+                  </View>
+                </View>
               );
             })}
 
             {attendanceFeedback ? (
-              <Text variant="bodySmall" style={styles.feedback}>
-                {attendanceFeedback}
-              </Text>
+              <View
+                style={
+                  attendanceFeedback.kind === 'success' ? styles.successBanner : styles.errorBanner
+                }
+              >
+                <Text
+                  variant="bodySmall"
+                  style={
+                    attendanceFeedback.kind === 'success' ? styles.successText : styles.errorText
+                  }
+                >
+                  {attendanceFeedback.text}
+                </Text>
+              </View>
             ) : null}
 
             <Button
               mode="contained"
-              style={styles.mt8}
+              style={styles.saveBtn}
+              contentStyle={styles.saveBtnContent}
               loading={attendanceMutation.isPending}
               disabled={attendanceMutation.isPending}
               onPress={handleSaveAttendance}
@@ -289,10 +326,14 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
             </Button>
           </>
         )}
-      </ScrollView>
+      </PageScroll>
 
       <Portal>
-        <Dialog visible={rescheduleOpen} onDismiss={() => setRescheduleOpen(false)}>
+        <Dialog
+          visible={rescheduleOpen}
+          onDismiss={() => setRescheduleOpen(false)}
+          style={styles.dialog}
+        >
           <Dialog.Title>Request Reschedule</Dialog.Title>
           <Dialog.Content>
             <TextInput
@@ -318,10 +359,7 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
                 style={styles.flex1}
               />
             </View>
-            <RadioButton.Group
-              value={mode}
-              onValueChange={(v) => setMode(v as MeetingMode)}
-            >
+            <RadioButton.Group value={mode} onValueChange={(v) => setMode(v as MeetingMode)}>
               <View style={styles.radioRow}>
                 <RadioButton.Item label="Online" value={MeetingMode.ONLINE} />
                 <RadioButton.Item label="In Person" value={MeetingMode.IN_PERSON} />
@@ -348,7 +386,7 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
               disabled={rescheduleMutation.isPending}
               onPress={handleSubmitReschedule}
             >
-              Submit
+              Submit Request
             </Button>
           </Dialog.Actions>
         </Dialog>
@@ -358,16 +396,49 @@ export default function MentorMeetingDetailScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  card: { marginBottom: 12 },
-  sectionTitle: { marginTop: 8, marginBottom: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  mt4: { marginTop: 4 },
-  mt8: { marginTop: 8 },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 16,
+    marginBottom: 10,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
+  sectionTitle: { marginTop: 18, marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  metaText: { color: palette.inkSecondary, marginTop: 2 },
+  noteLine: { color: palette.inkSecondary, marginTop: 4, fontStyle: 'italic' },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  actionRow: { marginTop: 12, alignItems: 'flex-start' },
+  successBanner: {
+    backgroundColor: palette.successBg,
+    borderWidth: 1,
+    borderColor: palette.successBorder,
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: 10,
+  },
+  successText: { color: palette.successInk, fontWeight: '600' },
+  errorBanner: {
+    backgroundColor: palette.dangerBg,
+    borderWidth: 1,
+    borderColor: palette.dangerBorder,
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: 10,
+  },
+  errorText: { color: palette.dangerInk, fontWeight: '600' },
+  saveBtn: { marginTop: 6, borderRadius: radius.md },
+  saveBtnContent: { height: 46 },
+  dialog: { backgroundColor: palette.surface, maxWidth: 520, alignSelf: 'center', width: '92%' },
   mb8: { marginBottom: 8 },
-  muted: { opacity: 0.7, marginTop: 2 },
-  feedback: { marginVertical: 6, fontWeight: '600' },
   timeRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
   flex1: { flex: 1 },
   radioRow: { flexDirection: 'row', justifyContent: 'space-around' },

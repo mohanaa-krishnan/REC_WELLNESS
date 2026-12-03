@@ -1,12 +1,16 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SessionStatus, type SessionView } from '@rec/shared-types';
 import { useQuery } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Dialog, Portal, Text } from 'react-native-paper';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, Chip, Dialog, Portal, Text } from 'react-native-paper';
 
 import { listMySessions } from '../../../src/api/client';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
-import { formatIstDateTime, formatIstSlot, humanizeEnum } from '../../../src/lib/format';
+import { StatusPill } from '../../../src/components/StatusPill';
+import { formatIstDateTime, formatIstSlot } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
 
 type Filter = 'ALL' | 'COMPLETED' | 'PENDING';
 
@@ -36,15 +40,9 @@ export default function StudentSessionsScreen(): React.JSX.Element {
 
   return (
     <>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={sessionsQuery.isRefetching}
-            onRefresh={() => void sessionsQuery.refetch()}
-          />
-        }
+      <PageScroll
+        refreshing={sessionsQuery.isRefetching}
+        onRefresh={() => void sessionsQuery.refetch()}
       >
         <View style={styles.filters}>
           {(['ALL', 'COMPLETED', 'PENDING'] as const).map((item) => (
@@ -56,44 +54,64 @@ export default function StudentSessionsScreen(): React.JSX.Element {
 
         {filtered.length === 0 ? (
           <EmptyState
+            icon="account-voice"
             title="No sessions found"
-            description="Your attended and completed mentor-mentee sessions will appear here."
+            description="Your attended and completed mentor-mentee sessions and mentor remarks will appear here."
           />
         ) : (
           filtered.map((session) => (
-            <Card key={session.id} style={styles.card} onPress={() => setSelected(session)}>
-              <Card.Content>
-                <Text variant="titleMedium">{session.meeting.title}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
+            <Pressable
+              key={session.id}
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+              onPress={() => setSelected(session)}
+            >
+              <View style={styles.cardTop}>
+                <Text variant="titleMedium" style={styles.cardTitle}>
+                  {session.meeting.title}
+                </Text>
+                <StatusPill value={session.status} />
+              </View>
+              <View style={styles.metaRow}>
+                <MaterialCommunityIcons
+                  name="clock-outline"
+                  size={14}
+                  color={palette.inkSecondary}
+                />
+                <Text variant="bodySmall" style={styles.metaText}>
                   {formatIstSlot(session.meeting.scheduledStart, session.meeting.scheduledEnd)}
                 </Text>
-                <View style={styles.chips}>
-                  <Chip compact>{humanizeEnum(session.status)}</Chip>
-                  <Chip compact>Mentor: {session.mentor.fullName}</Chip>
-                </View>
-                {session.mentorRemark ? (
-                  <Text variant="bodyMedium" numberOfLines={2} style={styles.mt8}>
+              </View>
+              <Text variant="bodySmall" style={styles.mentorLine}>
+                Mentor: {session.mentor.fullName}
+              </Text>
+              {session.mentorRemark ? (
+                <View style={styles.remarkPreview}>
+                  <Text variant="bodySmall" style={styles.remarkText} numberOfLines={2}>
                     {session.mentorRemark}
                   </Text>
-                ) : (
-                  <Text variant="bodySmall" style={styles.muted}>
-                    No mentor remark added yet.
-                  </Text>
-                )}
-              </Card.Content>
-            </Card>
+                </View>
+              ) : (
+                <Text variant="bodySmall" style={styles.muted}>
+                  No mentor remark recorded yet.
+                </Text>
+              )}
+            </Pressable>
           ))
         )}
-      </ScrollView>
+      </PageScroll>
 
       <Portal>
-        <Dialog visible={Boolean(selected)} onDismiss={() => setSelected(null)}>
+        <Dialog
+          visible={Boolean(selected)}
+          onDismiss={() => setSelected(null)}
+          style={styles.dialog}
+        >
           <Dialog.Title>{selected?.meeting.title ?? 'Session detail'}</Dialog.Title>
           <Dialog.Content>
             {selected ? (
               <>
-                <Text variant="bodyMedium">Status: {humanizeEnum(selected.status)}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
+                <StatusPill value={selected.status} />
+                <Text variant="bodySmall" style={styles.mt8}>
                   Mentor: {selected.mentor.fullName} ({selected.mentor.email})
                 </Text>
                 <Text variant="bodySmall" style={styles.muted}>
@@ -104,12 +122,14 @@ export default function StudentSessionsScreen(): React.JSX.Element {
                     Ended: {formatIstDateTime(selected.endedAt)}
                   </Text>
                 ) : null}
-                <Text variant="titleSmall" style={styles.mt12}>
+                <Text variant="titleSmall" style={styles.remarkHeading}>
                   Mentor Remark
                 </Text>
-                <Text variant="bodyMedium" style={styles.mt4}>
-                  {selected.mentorRemark?.trim() || 'No remark recorded yet.'}
-                </Text>
+                <View style={styles.remarkBox}>
+                  <Text variant="bodyMedium" style={styles.remarkText}>
+                    {selected.mentorRemark?.trim() || 'No remark recorded yet.'}
+                  </Text>
+                </View>
               </>
             ) : null}
           </Dialog.Content>
@@ -123,13 +143,40 @@ export default function StudentSessionsScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  filters: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  card: { marginBottom: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  mt4: { marginTop: 4 },
-  mt8: { marginTop: 8 },
-  mt12: { marginTop: 12 },
-  muted: { opacity: 0.7, marginTop: 4 },
+  filters: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardPressed: { opacity: 0.92 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  metaText: { color: palette.inkSecondary },
+  mentorLine: { color: palette.inkSecondary, marginTop: 4 },
+  remarkPreview: {
+    marginTop: 10,
+    backgroundColor: palette.surfaceSubtle,
+    borderRadius: radius.sm,
+    padding: 10,
+  },
+  remarkText: { color: palette.ink, lineHeight: 20 },
+  muted: { color: palette.inkMuted, marginTop: 6 },
+  dialog: { backgroundColor: palette.surface, maxWidth: 520, alignSelf: 'center', width: '92%' },
+  mt8: { marginTop: 8, color: palette.inkSecondary },
+  remarkHeading: { marginTop: 14, marginBottom: 6, color: palette.ink, fontWeight: '600' },
+  remarkBox: {
+    backgroundColor: palette.surfaceSubtle,
+    borderRadius: radius.md,
+    padding: 12,
+  },
 });

@@ -1,14 +1,18 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Text } from 'react-native-paper';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, Text } from 'react-native-paper';
 
 import { getMentorDashboard } from '../../../src/api/client';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { NotificationsSection } from '../../../src/components/NotificationsSection';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
-import { formatIstSlot, humanizeEnum } from '../../../src/lib/format';
+import { StatusPill } from '../../../src/components/StatusPill';
+import { formatIstSlot } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
 
 export default function MentorHomeScreen(): React.JSX.Element {
   const { user } = useAuth();
@@ -34,100 +38,173 @@ export default function MentorHomeScreen(): React.JSX.Element {
   }
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={handleRefresh} />}
-    >
-      <Text variant="headlineSmall">Welcome, {user?.fullName ?? 'Mentor'}</Text>
-      <Text variant="bodyMedium" style={styles.subtitle}>
-        Faculty Mentor Dashboard
+    <PageScroll refreshing={isRefetching} onRefresh={handleRefresh}>
+      <Text variant="headlineSmall" style={styles.greeting}>
+        Welcome, {user?.fullName ?? 'Mentor'}
+      </Text>
+      <Text variant="bodySmall" style={styles.subtitle}>
+        Faculty Mentor · Weekly attendance, sessions, and follow-ups
       </Text>
 
-      <View style={styles.statsRow}>
-        <Card style={styles.statCard}>
-          <Card.Content>
-            <Text variant="labelMedium">Active Mentees</Text>
-            <Text variant="headlineMedium">{data.menteeCount}</Text>
-          </Card.Content>
-        </Card>
-        <Card style={styles.statCard}>
-          <Card.Content>
-            <Text variant="labelMedium">Ack. Follow-up</Text>
-            <Text variant="headlineMedium">{data.acknowledgementPendingCount}</Text>
-          </Card.Content>
-        </Card>
+      {/* Unified 2x2 operational summary surface (no card walls) */}
+      <View style={styles.metricsGrid}>
+        <View style={styles.metricsRow}>
+          <View style={styles.metricCell}>
+            <Text variant="labelSmall" style={styles.metricLabel}>
+              Active Mentees
+            </Text>
+            <Text variant="headlineSmall" style={styles.metricValue}>
+              {data.menteeCount}
+            </Text>
+          </View>
+          <View style={[styles.metricCell, styles.borderLeft]}>
+            <Text variant="labelSmall" style={styles.metricLabel}>
+              Ack. Follow-up
+            </Text>
+            <Text
+              variant="headlineSmall"
+              style={[
+                styles.metricValue,
+                data.acknowledgementPendingCount > 0 && styles.metricWarn,
+              ]}
+            >
+              {data.acknowledgementPendingCount}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.metricsRow, styles.borderTop]}>
+          <View style={styles.metricCell}>
+            <Text variant="labelSmall" style={styles.metricLabel}>
+              Attendance Pending
+            </Text>
+            <Text
+              variant="headlineSmall"
+              style={[
+                styles.metricValue,
+                data.attendancePendingCount > 0 && styles.metricWarn,
+              ]}
+            >
+              {data.attendancePendingCount}
+            </Text>
+          </View>
+          <View style={[styles.metricCell, styles.borderLeft]}>
+            <Text variant="labelSmall" style={styles.metricLabel}>
+              Missing Remarks
+            </Text>
+            <Text
+              variant="headlineSmall"
+              style={[
+                styles.metricValue,
+                data.missingRemarksCount > 0 && styles.metricWarn,
+              ]}
+            >
+              {data.missingRemarksCount}
+            </Text>
+          </View>
+        </View>
       </View>
 
-      <View style={styles.statsRow}>
-        <Card style={styles.statCard}>
-          <Card.Content>
-            <Text variant="labelMedium">Attendance Pending</Text>
-            <Text variant="headlineMedium">{data.attendancePendingCount}</Text>
-          </Card.Content>
-        </Card>
-        <Card style={styles.statCard}>
-          <Card.Content>
-            <Text variant="labelMedium">Missing Remarks</Text>
-            <Text variant="headlineMedium">{data.missingRemarksCount}</Text>
-          </Card.Content>
-        </Card>
-      </View>
-
-      <Card style={styles.card}>
-        <Card.Title title="This Week's Meetings" />
-        <Card.Content>
-          {data.thisWeekMeetings.length === 0 ? (
-            <EmptyState
-              title="No meetings this week"
-              description="Scheduled weekly mentoring slots for your mentees will appear here."
-            />
-          ) : (
-            data.thisWeekMeetings.map((meeting) => (
-              <Card
-                key={meeting.id}
-                mode="outlined"
-                style={styles.innerCard}
+      {/* Flat meeting items under section heading (no nested cards) */}
+      <Text variant="titleMedium" style={styles.sectionTitle}>
+        This Week&apos;s Meetings
+      </Text>
+      {data.thisWeekMeetings.length === 0 ? (
+        <EmptyState
+          icon="calendar-blank-outline"
+          title="No meetings scheduled this week"
+          description="Weekly mentoring slots scheduled by your HOD will appear here."
+        />
+      ) : (
+        data.thisWeekMeetings.map((meeting) => (
+          <Pressable
+            key={meeting.id}
+            style={({ pressed }) => [styles.meetingCard, pressed && styles.cardPressed]}
+            onPress={() => router.push(`/meeting/${meeting.id}`)}
+          >
+            <View style={styles.cardTop}>
+              <Text variant="titleMedium" style={styles.cardTitle}>
+                {meeting.title}
+              </Text>
+              <StatusPill value={meeting.status} />
+            </View>
+            <View style={styles.metaRow}>
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={15}
+                color={palette.inkSecondary}
+              />
+              <Text variant="bodySmall" style={styles.metaText}>
+                {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
+              </Text>
+            </View>
+            <View style={styles.pillsRow}>
+              <StatusPill value={meeting.mode} />
+              <StatusPill
+                value={meeting.attendedCount === meeting.participantCount ? 'ATTENDED' : 'INVITED'}
+                label={`Attended: ${meeting.attendedCount}/${meeting.participantCount}`}
+              />
+              {meeting.pendingAvailabilityCount > 0 ? (
+                <StatusPill
+                  value="PENDING"
+                  label={`${meeting.pendingAvailabilityCount} ack pending`}
+                />
+              ) : null}
+            </View>
+            <View style={styles.cardFooter}>
+              <Button
+                mode="contained"
+                compact
                 onPress={() => router.push(`/meeting/${meeting.id}`)}
               >
-                <Card.Content>
-                  <Text variant="titleMedium">{meeting.title}</Text>
-                  <Text variant="bodySmall" style={styles.muted}>
-                    {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
-                  </Text>
-                  <View style={styles.chips}>
-                    <Chip compact>{humanizeEnum(meeting.mode)}</Chip>
-                    <Chip compact>{humanizeEnum(meeting.status)}</Chip>
-                    <Chip compact>
-                      Attended: {meeting.attendedCount}/{meeting.participantCount}
-                    </Chip>
-                    <Chip compact>Ack pending: {meeting.pendingAvailabilityCount}</Chip>
-                  </View>
-                </Card.Content>
-                <Card.Actions>
-                  <Button onPress={() => router.push(`/meeting/${meeting.id}`)}>
-                    Mark Attendance / Reschedule
-                  </Button>
-                </Card.Actions>
-              </Card>
-            ))
-          )}
-        </Card.Content>
-      </Card>
+                Mark Attendance &amp; Reschedule
+              </Button>
+            </View>
+          </Pressable>
+        ))
+      )}
 
       <NotificationsSection />
-    </ScrollView>
+    </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  subtitle: { opacity: 0.7, marginBottom: 8 },
-  statsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  statCard: { flex: 1 },
-  card: { marginTop: 12 },
-  innerCard: { marginTop: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  muted: { opacity: 0.7, marginTop: 4 },
+  greeting: { color: palette.ink, fontWeight: '700' },
+  subtitle: { color: palette.inkSecondary, marginTop: 2 },
+  sectionTitle: { marginTop: 22, marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  metricsGrid: {
+    marginTop: 14,
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    overflow: 'hidden',
+  },
+  metricsRow: { flexDirection: 'row' },
+  metricCell: { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
+  borderLeft: { borderLeftWidth: 1, borderLeftColor: palette.border },
+  borderTop: { borderTopWidth: 1, borderTopColor: palette.border },
+  metricLabel: { color: palette.inkSecondary },
+  metricValue: { color: palette.ink, fontWeight: '700', marginTop: 2 },
+  metricWarn: { color: palette.warningInk },
+  meetingCard: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardPressed: { opacity: 0.92 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  metaText: { color: palette.inkSecondary },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  cardFooter: { marginTop: 14, alignItems: 'flex-start' },
 });

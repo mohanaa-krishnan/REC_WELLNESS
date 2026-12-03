@@ -1,12 +1,23 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Chip, Text } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Chip, Text } from 'react-native-paper';
 
 import { getMeetingDetail, listMyAllocations, listMyMeetings } from '../../../src/api/client';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
+import { StatusPill } from '../../../src/components/StatusPill';
 import { formatIstDate, formatIstSlot, humanizeEnum } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'S';
+  if (parts.length === 1) return (parts[0]?.[0] ?? 'S').toUpperCase();
+  return `${parts[0]?.[0] ?? ''}${parts[parts.length - 1]?.[0] ?? ''}`.toUpperCase();
+}
 
 export default function MentorMenteesScreen(): React.JSX.Element {
   const router = useRouter();
@@ -59,24 +70,16 @@ export default function MentorMenteesScreen(): React.JSX.Element {
   );
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={
-            allocationsQuery.isRefetching ||
-            meetingsQuery.isRefetching ||
-            detailQuery.isRefetching
-          }
-          onRefresh={handleRefresh}
-        />
+    <PageScroll
+      refreshing={
+        allocationsQuery.isRefetching || meetingsQuery.isRefetching || detailQuery.isRefetching
       }
+      onRefresh={handleRefresh}
     >
       {meetings.length > 0 ? (
-        <View style={styles.section}>
-          <Text variant="labelLarge" style={styles.mb8}>
-            Select meeting for attendance status
+        <View style={styles.selectorBox}>
+          <Text variant="labelLarge" style={styles.selectorLabel}>
+            Meeting roster
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.chipsRow}>
@@ -92,75 +95,139 @@ export default function MentorMenteesScreen(): React.JSX.Element {
             </View>
           </ScrollView>
           {detailQuery.data ? (
-            <View style={styles.meetingBanner}>
-              <Text variant="bodySmall" style={styles.muted}>
-                {detailQuery.data.title} ·{' '}
-                {formatIstSlot(detailQuery.data.scheduledStart, detailQuery.data.scheduledEnd)}
-              </Text>
+            <View style={styles.meetingBar}>
+              <View style={styles.flex1}>
+                <Text variant="titleSmall" style={styles.cardTitle}>
+                  {detailQuery.data.title}
+                </Text>
+                <View style={styles.metaRow}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={14}
+                    color={palette.inkSecondary}
+                  />
+                  <Text variant="bodySmall" style={styles.metaText}>
+                    {formatIstSlot(detailQuery.data.scheduledStart, detailQuery.data.scheduledEnd)}
+                  </Text>
+                </View>
+              </View>
               <Button
                 compact
                 mode="outlined"
-                style={styles.mt8}
                 onPress={() => router.push(`/meeting/${detailQuery.data!.id}`)}
               >
-                Open Meeting Attendance
+                Attendance
               </Button>
             </View>
           ) : null}
         </View>
       ) : null}
 
+      <Text variant="titleMedium" style={styles.sectionTitle}>
+        Assigned Mentees ({allocations.length})
+      </Text>
+
       {allocations.length === 0 ? (
         <EmptyState
+          icon="account-group-outline"
           title="No active mentees"
-          description="You do not currently have any actively allocated mentees."
+          description="Mentees allocated to you by your HOD will appear here."
         />
       ) : (
         allocations.map((allocation) => {
           const p = participantByStudent.get(allocation.studentId);
           return (
-            <Card key={allocation.id} style={styles.card}>
-              <Card.Content>
-                <Text variant="titleMedium">{allocation.student.fullName}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
-                  {allocation.student.email}
-                  {p?.student.rollNumber ? ` · ${p.student.rollNumber}` : ''}
-                </Text>
-                <View style={styles.chipsWrap}>
-                  <Chip compact>AY {allocation.academicYear}</Chip>
-                  {p ? (
-                    <>
-                      <Chip compact>Availability: {humanizeEnum(p.availability)}</Chip>
-                      <Chip compact>Attendance: {humanizeEnum(p.status)}</Chip>
-                    </>
-                  ) : (
-                    <Chip compact>Not in selected meeting</Chip>
-                  )}
+            <View key={allocation.id} style={styles.card}>
+              <View style={styles.menteeHeader}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials(allocation.student.fullName)}</Text>
                 </View>
-                {p?.unavailableReason ? (
-                  <Text variant="bodySmall" style={styles.muted}>
-                    Unavailable ({humanizeEnum(p.unavailableReason)})
-                    {p.availabilityNote ? `: ${p.availabilityNote}` : ''}
+                <View style={styles.flex1}>
+                  <Text variant="titleSmall" style={styles.cardTitle}>
+                    {allocation.student.fullName}
                   </Text>
-                ) : null}
-              </Card.Content>
-            </Card>
+                  <Text variant="bodySmall" style={styles.metaText}>
+                    {p?.student.rollNumber ? `${p.student.rollNumber} · ` : ''}
+                    {allocation.student.email}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.pillsRow}>
+                <StatusPill value="NEUTRAL" label={`AY ${allocation.academicYear}`} />
+                {p ? (
+                  <>
+                    <StatusPill
+                      value={p.availability}
+                      label={`Availability: ${humanizeEnum(p.availability)}`}
+                    />
+                    <StatusPill
+                      value={p.status}
+                      label={`Attendance: ${humanizeEnum(p.status)}`}
+                    />
+                  </>
+                ) : (
+                  <StatusPill value="NEUTRAL" label="Not in selected meeting" />
+                )}
+              </View>
+
+              {p?.unavailableReason ? (
+                <Text variant="bodySmall" style={styles.noteLine}>
+                  Unavailable ({humanizeEnum(p.unavailableReason)})
+                  {p.availabilityNote ? `: ${p.availabilityNote}` : ''}
+                </Text>
+              ) : null}
+            </View>
           );
         })
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  section: { marginBottom: 16 },
-  mb8: { marginBottom: 8 },
-  mt8: { marginTop: 8, alignSelf: 'flex-start' },
-  meetingBanner: { marginTop: 8 },
+  selectorBox: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 14,
+  },
+  selectorLabel: { color: palette.ink, fontWeight: '600', marginBottom: 8 },
   chipsRow: { flexDirection: 'row', gap: 8 },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  card: { marginBottom: 12 },
-  muted: { opacity: 0.7, marginTop: 2 },
+  meetingBar: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: palette.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  flex1: { flex: 1 },
+  sectionTitle: { marginTop: 20, marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 14,
+    marginBottom: 10,
+  },
+  menteeHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: palette.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 14, fontWeight: '700', color: palette.primarySoftInk },
+  cardTitle: { color: palette.ink, fontWeight: '600' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  metaText: { color: palette.inkSecondary },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  noteLine: { color: palette.dangerInk, marginTop: 8, lineHeight: 18 },
 });

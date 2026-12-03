@@ -2,6 +2,7 @@
 
 import { Role } from '@rec/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GitFork, Plus } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -110,18 +112,21 @@ export default function AllocationsPage(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Mentor Allocations</h1>
-          <p className="text-sm text-muted-foreground">
-            One active mentor per student per academic year. Both must belong to the same
-            department.
+          <p className="mt-1 text-sm text-muted-foreground">
+            One active mentor per student per academic year. Mentor and student must belong to the
+            same department.
           </p>
         </div>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>New Allocation</Button>
+            <Button>
+              <Plus className="h-4 w-4" />
+              New Allocation
+            </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
@@ -131,7 +136,7 @@ export default function AllocationsPage(): React.JSX.Element {
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreate} className="space-y-4">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="a-mentor">Faculty Mentor</Label>
                 <Select
                   id="a-mentor"
@@ -148,7 +153,7 @@ export default function AllocationsPage(): React.JSX.Element {
                 </Select>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="a-student">Student</Label>
                 <Select
                   id="a-student"
@@ -166,7 +171,7 @@ export default function AllocationsPage(): React.JSX.Element {
                 </Select>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="a-year">Academic year</Label>
                 <Input
                   id="a-year"
@@ -177,7 +182,11 @@ export default function AllocationsPage(): React.JSX.Element {
                 />
               </div>
 
-              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+              {formError ? (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {formError}
+                </p>
+              ) : null}
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>
@@ -193,7 +202,7 @@ export default function AllocationsPage(): React.JSX.Element {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <Select
               className="w-44"
@@ -208,8 +217,8 @@ export default function AllocationsPage(): React.JSX.Element {
               <option value="all">All</option>
             </Select>
             <Input
-              className="w-44"
-              placeholder="Year (e.g. 2025-2026)"
+              className="w-48"
+              placeholder="Academic year (2025-2026)"
               value={academicYearFilter}
               onChange={(e) => {
                 setAcademicYearFilter(e.target.value);
@@ -219,9 +228,9 @@ export default function AllocationsPage(): React.JSX.Element {
           </div>
           <CardTitle className="sr-only">Allocations table</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {allocationsQuery.isError ? (
-            <p className="text-sm text-destructive">Failed to load allocations.</p>
+            <div className="p-5 text-sm text-destructive">Failed to load allocations.</div>
           ) : null}
           <Table>
             <TableHeader>
@@ -235,31 +244,41 @@ export default function AllocationsPage(): React.JSX.Element {
             </TableHeader>
             <TableBody>
               {allocationsQuery.isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Loading allocations...
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={5}>
+                      <Skeleton className="h-6 w-full" />
+                    </TableCell>
+                  </TableRow>
+                ))
               ) : allocationsQuery.data?.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    No allocations found.
+                  <TableCell colSpan={5} className="py-12 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                      <GitFork className="h-6 w-6 text-muted-foreground" />
+                      <div className="text-sm font-medium text-foreground">No allocations found</div>
+                      <p className="text-xs text-muted-foreground">
+                        Pair students with department faculty mentors using New Allocation above.
+                      </p>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 allocationsQuery.data?.items.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>
-                      <div className="font-medium">{a.student.fullName}</div>
+                      <div className="font-medium text-foreground">{a.student.fullName}</div>
                       <div className="text-xs text-muted-foreground">{a.student.email}</div>
                     </TableCell>
                     <TableCell>
-                      <div className="font-medium">{a.mentor.fullName}</div>
+                      <div className="font-medium text-foreground">{a.mentor.fullName}</div>
                       <div className="text-xs text-muted-foreground">{a.mentor.email}</div>
                     </TableCell>
-                    <TableCell>{a.academicYear}</TableCell>
+                    <TableCell className="tabular-nums text-muted-foreground">
+                      {a.academicYear}
+                    </TableCell>
                     <TableCell>
-                      <Badge variant={a.isActive ? 'default' : 'secondary'}>
+                      <Badge variant={a.isActive ? 'success' : 'neutral'}>
                         {a.isActive ? 'Active' : 'Ended'}
                       </Badge>
                     </TableCell>
@@ -284,8 +303,8 @@ export default function AllocationsPage(): React.JSX.Element {
           </Table>
 
           {allocationsQuery.data ? (
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-              <span>
+            <div className="flex items-center justify-between border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
+              <span className="tabular-nums">
                 Page {allocationsQuery.data.meta.page} of {allocationsQuery.data.meta.totalPages} (
                 {allocationsQuery.data.meta.total} total)
               </span>

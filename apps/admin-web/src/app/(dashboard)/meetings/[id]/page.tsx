@@ -1,22 +1,18 @@
 'use client';
 
-import {
-  AttendanceStatus,
-  AvailabilityStatus,
-  MeetingMode,
-  MeetingStatus,
-  RescheduleStatus,
-} from '@rec/shared-types';
+import { MeetingMode, MeetingStatus, RescheduleStatus } from '@rec/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Check, Clock, X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import React, { useState } from 'react';
 
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -25,12 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  ApiError,
-  decideReschedule,
-  getMeetingDetail,
-  updateMeeting,
-} from '@/lib/api-client';
+import { ApiError, decideReschedule, getMeetingDetail, updateMeeting } from '@/lib/api-client';
 import { formatIstDateTime, formatIstSlot } from '@/lib/format';
 
 export default function MeetingDetailPage(): React.JSX.Element {
@@ -82,7 +73,14 @@ export default function MeetingDetailPage(): React.JSX.Element {
   });
 
   if (detailQuery.isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading meeting details...</p>;
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-96" />
+        <Skeleton className="h-40 w-full rounded-xl" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+      </div>
+    );
   }
 
   if (detailQuery.isError || !detailQuery.data) {
@@ -90,7 +88,10 @@ export default function MeetingDetailPage(): React.JSX.Element {
       <div className="space-y-4">
         <p className="text-sm text-destructive">Unable to load meeting detail.</p>
         <Button asChild variant="outline">
-          <Link href="/meetings">← Back to Meetings</Link>
+          <Link href="/meetings">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Meetings
+          </Link>
         </Button>
       </div>
     );
@@ -102,19 +103,30 @@ export default function MeetingDetailPage(): React.JSX.Element {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/meetings" className="text-xs text-muted-foreground hover:underline">
-            ← Back to Meetings
+          <Link
+            href="/meetings"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Meetings
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{meeting.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {meeting.department ? `${meeting.department.name} (${meeting.department.code}) · ` : ''}
-            {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)} ·{' '}
-            {meeting.mode === MeetingMode.IN_PERSON ? 'In Person' : 'Online'}
-          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight">{meeting.title}</h1>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {meeting.department ? (
+              <span>
+                {meeting.department.name} ({meeting.department.code})
+              </span>
+            ) : null}
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Clock className="h-3.5 w-3.5" />
+              {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
+            </span>
+            <StatusBadge value={meeting.mode} />
+            <StatusBadge value={meeting.status} />
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge variant="default">{meeting.status}</Badge>
           {meeting.status !== MeetingStatus.COMPLETED ? (
             <Button
               size="sm"
@@ -122,6 +134,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
               disabled={statusMutation.isPending}
               onClick={() => statusMutation.mutate(MeetingStatus.COMPLETED)}
             >
+              <Check className="h-3.5 w-3.5" />
               Mark Completed
             </Button>
           ) : null}
@@ -133,6 +146,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
               disabled={statusMutation.isPending}
               onClick={() => statusMutation.mutate(MeetingStatus.CANCELLED)}
             >
+              <X className="h-3.5 w-3.5" />
               Cancel Meeting
             </Button>
           ) : null}
@@ -145,7 +159,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
           <CardTitle>Reschedule Requests ({meeting.rescheduleRequests.length})</CardTitle>
           <CardDescription>
             Approve or reject reschedule proposals. Proposals outside the original meeting week
-            require an explicit override.
+            require an explicit HOD/Admin override.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -153,41 +167,37 @@ export default function MeetingDetailPage(): React.JSX.Element {
             <p className="text-sm text-muted-foreground">No reschedule requests for this meeting.</p>
           ) : (
             meeting.rescheduleRequests.map((req) => (
-              <div key={req.id} className="rounded-md border p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                key={req.id}
+                className="space-y-3 rounded-lg border border-border bg-secondary/25 p-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <div className="text-sm font-medium">
-                      Requested by {req.requestedBy.fullName} ({req.requestedBy.email})
+                    <div className="text-sm font-semibold text-foreground">
+                      Requested by {req.requestedBy.fullName}
+                      <span className="ml-1.5 font-normal text-muted-foreground">
+                        ({req.requestedBy.email})
+                      </span>
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                       Proposed: {formatIstSlot(req.proposedStart, req.proposedEnd)} ·{' '}
                       {req.mode === MeetingMode.IN_PERSON ? 'In Person' : 'Online'}
                     </div>
                   </div>
-                  <Badge
-                    variant={
-                      req.status === RescheduleStatus.PENDING
-                        ? 'destructive'
-                        : req.status === RescheduleStatus.APPROVED
-                          ? 'default'
-                          : 'secondary'
-                    }
-                  >
-                    {req.status}
-                  </Badge>
+                  <StatusBadge value={req.status} />
                 </div>
 
-                <p className="text-sm">{req.reason}</p>
+                <p className="text-sm text-foreground/90">{req.reason}</p>
 
-                {req.decidedAt ? (
+                {req.decidedAt || req.status !== RescheduleStatus.PENDING ? (
                   <p className="text-xs text-muted-foreground">
                     Decided by {req.decidedBy?.fullName ?? 'Admin'} on{' '}
-                    {formatIstDateTime(req.decidedAt)}
+                    {req.decidedAt ? formatIstDateTime(req.decidedAt) : '—'}
                     {req.decidedNote ? ` — Note: ${req.decidedNote}` : ''}
                   </p>
                 ) : (
-                  <div className="space-y-3 border-t pt-3">
-                    <div className="space-y-1">
+                  <div className="space-y-3 border-t border-border pt-3">
+                    <div className="space-y-1.5">
                       <Label htmlFor={`note-${req.id}`}>Decision note (optional)</Label>
                       <Input
                         id={`note-${req.id}`}
@@ -199,13 +209,16 @@ export default function MeetingDetailPage(): React.JSX.Element {
                     <label className="flex items-center gap-2 text-xs text-muted-foreground">
                       <input
                         type="checkbox"
+                        className="h-4 w-4 rounded border-input accent-primary"
                         checked={allowOutsideWeek}
                         onChange={(e) => setAllowOutsideWeek(e.target.checked)}
                       />
                       Explicitly allow moving outside the original meeting week (HOD/Admin override)
                     </label>
                     {decisionError ? (
-                      <p className="text-sm text-destructive">{decisionError}</p>
+                      <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                        {decisionError}
+                      </p>
                     ) : null}
                     <div className="flex gap-2">
                       <Button
@@ -215,6 +228,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
                           decideMutation.mutate({ requestId: req.id, decision: 'APPROVED' })
                         }
                       >
+                        <Check className="h-3.5 w-3.5" />
                         Approve Reschedule
                       </Button>
                       <Button
@@ -225,6 +239,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
                           decideMutation.mutate({ requestId: req.id, decision: 'REJECTED' })
                         }
                       >
+                        <X className="h-3.5 w-3.5" />
                         Reject
                       </Button>
                     </div>
@@ -241,10 +256,10 @@ export default function MeetingDetailPage(): React.JSX.Element {
         <CardHeader>
           <CardTitle>Participants ({meeting.participants.length})</CardTitle>
           <CardDescription>
-            Student availability acknowledgements and mentor-marked attendance (kept separate).
+            Student availability responses and mentor-recorded attendance are tracked independently.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -259,7 +274,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
             <TableBody>
               {meeting.participants.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                     No participants in this meeting.
                   </TableCell>
                 </TableRow>
@@ -268,37 +283,24 @@ export default function MeetingDetailPage(): React.JSX.Element {
                   <TableRow key={p.id}>
                     <TableCell>
                       <div className="font-medium">{p.student.fullName}</div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-xs text-muted-foreground tabular-nums">
                         {p.student.rollNumber ?? p.student.email}
                       </div>
                     </TableCell>
-                    <TableCell>{p.mentor.fullName}</TableCell>
+                    <TableCell className="text-muted-foreground">{p.mentor.fullName}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={
-                          p.availability === AvailabilityStatus.AVAILABLE
-                            ? 'secondary'
-                            : p.availability === AvailabilityStatus.UNAVAILABLE
-                              ? 'destructive'
-                              : 'outline'
-                        }
-                      >
-                        {p.availability}
-                      </Badge>
+                      <StatusBadge value={p.availability} />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {p.unavailableReason ? `${p.unavailableReason}` : ''}
-                      {p.unavailableReason && p.availabilityNote ? ' — ' : ''}
+                    <TableCell className="max-w-xs text-xs text-muted-foreground">
+                      {p.unavailableReason ? (
+                        <StatusBadge value={p.unavailableReason} className="mr-1.5" />
+                      ) : null}
                       {p.availabilityNote ?? (!p.unavailableReason ? '—' : '')}
                     </TableCell>
                     <TableCell>
-                      <Badge
-                        variant={p.status === AttendanceStatus.ATTENDED ? 'default' : 'outline'}
-                      >
-                        {p.status}
-                      </Badge>
+                      <StatusBadge value={p.status} />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
                       {p.attendanceMarkedAt ? formatIstDateTime(p.attendanceMarkedAt) : '—'}
                     </TableCell>
                   </TableRow>
@@ -315,7 +317,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
           <CardTitle>Sessions ({meeting.sessions.length})</CardTitle>
           <CardDescription>Individual mentoring sessions recorded for this meeting.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -329,7 +331,7 @@ export default function MeetingDetailPage(): React.JSX.Element {
             <TableBody>
               {meeting.sessions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
                     No sessions started for this meeting yet.
                   </TableCell>
                 </TableRow>
@@ -337,16 +339,16 @@ export default function MeetingDetailPage(): React.JSX.Element {
                 meeting.sessions.map((s) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-medium">{s.student.fullName}</TableCell>
-                    <TableCell>{s.mentor.fullName}</TableCell>
+                    <TableCell className="text-muted-foreground">{s.mentor.fullName}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{s.status}</Badge>
+                      <StatusBadge value={s.status} />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
                       {formatIstDateTime(s.startedAt)}
                     </TableCell>
-                    <TableCell className="max-w-md text-xs">
+                    <TableCell className="max-w-md text-xs leading-relaxed">
                       {s.mentorRemark?.trim() || (
-                        <span className="text-muted-foreground">No remark</span>
+                        <span className="text-muted-foreground">No remark recorded</span>
                       )}
                     </TableCell>
                   </TableRow>

@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AvailabilityStatus,
@@ -9,10 +10,9 @@ import { type AcknowledgeMeetingInput, acknowledgeMeetingSchema } from '@rec/val
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   Button,
-  Card,
   Chip,
   Dialog,
   HelperText,
@@ -28,8 +28,11 @@ import {
   getMeetingDetail,
   listMyMeetings,
 } from '../../../src/api/client';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
+import { StatusPill } from '../../../src/components/StatusPill';
 import { formatIstSlot, humanizeEnum } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
 
 const REASONS: UnavailabilityReason[] = [
   UnavailabilityReason.ON_DUTY,
@@ -136,94 +139,129 @@ export default function StudentScheduleScreen(): React.JSX.Element {
 
   return (
     <>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={meetingsQuery.isRefetching}
-            onRefresh={() => void meetingsQuery.refetch()}
-          />
-        }
+      <PageScroll
+        refreshing={meetingsQuery.isRefetching}
+        onRefresh={() => void meetingsQuery.refetch()}
       >
         {meetings.length === 0 ? (
           <EmptyState
+            icon="calendar-clock-outline"
             title="No meetings scheduled"
             description="Once your department schedules a weekly mentor-mentee slot, it will appear here."
           />
         ) : (
           meetings.map((meeting) => {
             const p = meeting.myParticipation;
+            const pendingAck = p?.availability === AvailabilityStatus.PENDING;
             return (
-              <Card key={meeting.id} style={styles.card} onPress={() => openMeeting(meeting)}>
-                <Card.Content>
-                  <Text variant="titleMedium">{meeting.title}</Text>
-                  <Text variant="bodyMedium" style={styles.mt4}>
+              <Pressable
+                key={meeting.id}
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+                onPress={() => openMeeting(meeting)}
+              >
+                <View style={styles.cardTop}>
+                  <Text variant="titleMedium" style={styles.cardTitle}>
+                    {meeting.title}
+                  </Text>
+                  <StatusPill value={meeting.status} />
+                </View>
+
+                <View style={styles.metaRow}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={15}
+                    color={palette.inkSecondary}
+                  />
+                  <Text variant="bodySmall" style={styles.metaText}>
                     {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
                   </Text>
-                  <View style={styles.chips}>
-                    <Chip compact>{humanizeEnum(meeting.mode)}</Chip>
-                    <Chip compact>{humanizeEnum(meeting.status)}</Chip>
-                    {p ? (
-                      <>
-                        <Chip compact>Availability: {humanizeEnum(p.availability)}</Chip>
-                        <Chip compact>Attendance: {humanizeEnum(p.status)}</Chip>
-                      </>
-                    ) : null}
+                </View>
+
+                <View style={styles.pillsRow}>
+                  <StatusPill value={meeting.mode} />
+                  {p ? (
+                    <>
+                      <StatusPill
+                        value={p.availability}
+                        label={`Availability: ${humanizeEnum(p.availability)}`}
+                      />
+                      <StatusPill
+                        value={p.status}
+                        label={`Attendance: ${humanizeEnum(p.status)}`}
+                      />
+                    </>
+                  ) : null}
+                </View>
+
+                {p?.unavailableReason ? (
+                  <Text variant="bodySmall" style={styles.noteLine}>
+                    Reason: {humanizeEnum(p.unavailableReason)}
+                    {p.availabilityNote ? ` — ${p.availabilityNote}` : ''}
+                  </Text>
+                ) : null}
+
+                {meeting.status === MeetingStatus.RESCHEDULED ? (
+                  <View style={styles.rescheduleNotice}>
+                    <MaterialCommunityIcons
+                      name="calendar-sync"
+                      size={14}
+                      color={palette.warningInk}
+                    />
+                    <Text variant="labelSmall" style={styles.rescheduleText}>
+                      Rescheduled — updated slot shown above
+                    </Text>
                   </View>
-                  {p?.unavailableReason ? (
-                    <Text variant="bodySmall" style={styles.muted}>
-                      Reason: {humanizeEnum(p.unavailableReason)}
-                      {p.availabilityNote ? ` — ${p.availabilityNote}` : ''}
-                    </Text>
-                  ) : null}
-                  {meeting.status === MeetingStatus.RESCHEDULED ? (
-                    <Text variant="labelSmall" style={styles.rescheduled}>
-                      Rescheduled — updated time shown above
-                    </Text>
-                  ) : null}
-                </Card.Content>
-                <Card.Actions>
-                  <Button onPress={() => openMeeting(meeting)}>
-                    {p?.availability === AvailabilityStatus.PENDING
-                      ? 'Confirm Availability'
-                      : 'View / Update'}
+                ) : null}
+
+                <View style={styles.actionRow}>
+                  <Button
+                    mode={pendingAck ? 'contained' : 'outlined'}
+                    compact
+                    onPress={() => openMeeting(meeting)}
+                  >
+                    {pendingAck ? 'Confirm Availability' : 'View / Update Response'}
                   </Button>
-                </Card.Actions>
-              </Card>
+                </View>
+              </Pressable>
             );
           })
         )}
-      </ScrollView>
+      </PageScroll>
 
       <Portal>
-        <Dialog visible={Boolean(selectedId)} onDismiss={() => setSelectedId(null)}>
+        <Dialog
+          visible={Boolean(selectedId)}
+          onDismiss={() => setSelectedId(null)}
+          style={styles.dialog}
+        >
           <Dialog.Title>{activeDetail?.title ?? 'Meeting details'}</Dialog.Title>
           <Dialog.ScrollArea style={styles.dialogScroll}>
             <ScrollView contentContainerStyle={styles.dialogContent}>
               {detailQuery.isLoading ? (
-                <Text>Loading details...</Text>
+                <Text style={styles.metaText}>Loading details...</Text>
               ) : activeDetail ? (
                 <>
-                  <Text variant="bodyMedium">
+                  <Text variant="bodyMedium" style={styles.cardTitle}>
                     {formatIstSlot(activeDetail.scheduledStart, activeDetail.scheduledEnd)}
                   </Text>
-                  <Text variant="bodySmall" style={styles.muted}>
-                    Mode: {humanizeEnum(activeDetail.mode)} · Status:{' '}
-                    {humanizeEnum(activeDetail.status)}
-                  </Text>
+                  <View style={styles.pillsRow}>
+                    <StatusPill value={activeDetail.mode} />
+                    <StatusPill value={activeDetail.status} />
+                  </View>
                   {activeDetail.myParticipation ? (
-                    <Text variant="bodySmall" style={styles.muted}>
+                    <Text variant="bodySmall" style={styles.mt8}>
                       Mentor: {activeDetail.myParticipation.mentor.fullName}
                     </Text>
                   ) : null}
 
                   {activeDetail.rescheduleRequests.length > 0 ? (
-                    <View style={styles.mt12}>
-                      <Text variant="titleSmall">Reschedule updates</Text>
+                    <View style={styles.infoBox}>
+                      <Text variant="labelLarge" style={styles.cardTitle}>
+                        Reschedule updates
+                      </Text>
                       {activeDetail.rescheduleRequests.map((req) => (
-                        <Text key={req.id} variant="bodySmall" style={styles.muted}>
-                          {humanizeEnum(req.status)}:{' '}
+                        <Text key={req.id} variant="bodySmall" style={styles.metaText}>
+                          {humanizeEnum(req.status)} ·{' '}
                           {formatIstSlot(req.proposedStart, req.proposedEnd)} (
                           {humanizeEnum(req.mode)}) — {req.reason}
                         </Text>
@@ -233,7 +271,9 @@ export default function StudentScheduleScreen(): React.JSX.Element {
 
                   {canRespond ? (
                     <View style={styles.mt12}>
-                      <Text variant="titleSmall">Your Availability</Text>
+                      <Text variant="titleSmall" style={styles.cardTitle}>
+                        Your Availability
+                      </Text>
                       <Controller
                         control={control}
                         name="availability"
@@ -257,7 +297,7 @@ export default function StudentScheduleScreen(): React.JSX.Element {
                             control={control}
                             name="unavailableReason"
                             render={({ field: { value, onChange } }) => (
-                              <View style={styles.chips}>
+                              <View style={styles.pillsRow}>
                                 {REASONS.map((r) => (
                                   <Chip
                                     key={r}
@@ -328,15 +368,50 @@ export default function StudentScheduleScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  card: { marginBottom: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  mt4: { marginTop: 4 },
-  mt8: { marginTop: 8 },
-  mt12: { marginTop: 12 },
-  muted: { opacity: 0.7, marginTop: 4 },
-  rescheduled: { color: '#b45309', marginTop: 6 },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 16,
+    marginBottom: 12,
+  },
+  cardPressed: { opacity: 0.92 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  cardTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  metaText: { color: palette.inkSecondary, lineHeight: 18 },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  noteLine: { color: palette.inkSecondary, marginTop: 8, lineHeight: 18 },
+  rescheduleNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    backgroundColor: palette.warningBg,
+    borderWidth: 1,
+    borderColor: palette.warningBorder,
+    borderRadius: radius.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  rescheduleText: { color: palette.warningInk, fontWeight: '600' },
+  actionRow: { marginTop: 12, alignItems: 'flex-start' },
+  dialog: { backgroundColor: palette.surface, maxWidth: 520, alignSelf: 'center', width: '92%' },
   dialogScroll: { maxHeight: 420 },
   dialogContent: { paddingVertical: 8 },
+  infoBox: {
+    marginTop: 12,
+    padding: 10,
+    borderRadius: radius.md,
+    backgroundColor: palette.surfaceSubtle,
+    gap: 4,
+  },
+  mt8: { marginTop: 8 },
+  mt12: { marginTop: 12 },
 });

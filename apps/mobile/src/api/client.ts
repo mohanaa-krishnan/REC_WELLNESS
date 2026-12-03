@@ -1,5 +1,6 @@
 import type {
   AllocationView,
+  DepartmentView,
   ErrorEnvelope,
   LoginResponse,
   MeetingDetailView,
@@ -261,4 +262,8 @@ export function markNotificationRead(id: string): Promise<NotificationView> {
 
 export function markAllNotificationsRead(): Promise<{ updatedCount: number }> {
   return request<{ updatedCount: number }>('/notifications/read-all', { method: 'PATCH' });
+}
+
+export function listDepartments(): Promise<DepartmentView[]> {
+  return request<DepartmentView[]>('/departments');
 }

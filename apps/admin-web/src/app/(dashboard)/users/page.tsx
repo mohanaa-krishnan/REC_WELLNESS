@@ -2,8 +2,10 @@
 
 import { Role, UserStatus } from '@rec/shared-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search, UserPlus, Users as UsersIcon } from 'lucide-react';
 import React, { useState } from 'react';
 
+import { StatusBadge } from '@/components/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -98,8 +101,7 @@ export default function UsersPage(): React.JSX.Element {
   const creatableRoles: Role[] = isHod
     ? [Role.STUDENT, Role.FACULTY_MENTOR]
     : [Role.STUDENT, Role.FACULTY_MENTOR, Role.HOD, Role.COUNSELLOR, Role.SUPER_ADMIN];
-  const needsDept =
-    role === Role.STUDENT || role === Role.FACULTY_MENTOR || role === Role.HOD;
+  const needsDept = role === Role.STUDENT || role === Role.FACULTY_MENTOR || role === Role.HOD;
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,9 +114,7 @@ export default function UsersPage(): React.JSX.Element {
       role,
       departmentId: needsDept ? chosenDept : undefined,
       studentProfile:
-        role === Role.STUDENT
-          ? { rollNumber, year: Number(year), section }
-          : undefined,
+        role === Role.STUDENT ? { rollNumber, year: Number(year), section } : undefined,
       facultyProfile:
         role === Role.FACULTY_MENTOR || role === Role.HOD
           ? { employeeId, designation: designation || undefined }
@@ -124,17 +124,20 @@ export default function UsersPage(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage students, faculty mentors and administrators within your permitted scope.
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage students, faculty mentors, counsellors, and administrators within your scope.
           </p>
         </div>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>Add User</Button>
+            <Button>
+              <UserPlus className="h-4 w-4" />
+              Add User
+            </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
@@ -145,9 +148,9 @@ export default function UsersPage(): React.JSX.Element {
                   : 'Create an account in any department.'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-3">
+            <form onSubmit={handleCreate} className="space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="u-name">Full name</Label>
                   <Input
                     id="u-name"
@@ -156,7 +159,7 @@ export default function UsersPage(): React.JSX.Element {
                     onChange={(e) => setFullName(e.target.value)}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="u-email">Email</Label>
                   <Input
                     id="u-email"
@@ -169,7 +172,7 @@ export default function UsersPage(): React.JSX.Element {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="u-password">Initial password</Label>
                   <Input
                     id="u-password"
@@ -180,7 +183,7 @@ export default function UsersPage(): React.JSX.Element {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="u-role">Role</Label>
                   <Select
                     id="u-role"
@@ -197,7 +200,7 @@ export default function UsersPage(): React.JSX.Element {
               </div>
 
               {!isHod && needsDept ? (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="u-dept">Department</Label>
                   <Select
                     id="u-dept"
@@ -217,7 +220,7 @@ export default function UsersPage(): React.JSX.Element {
 
               {role === Role.STUDENT ? (
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label htmlFor="u-roll">Roll number</Label>
                     <Input
                       id="u-roll"
@@ -226,7 +229,7 @@ export default function UsersPage(): React.JSX.Element {
                       onChange={(e) => setRollNumber(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label htmlFor="u-year">Year</Label>
                     <Input
                       id="u-year"
@@ -238,7 +241,7 @@ export default function UsersPage(): React.JSX.Element {
                       onChange={(e) => setYear(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label htmlFor="u-sec">Section</Label>
                     <Input
                       id="u-sec"
@@ -252,7 +255,7 @@ export default function UsersPage(): React.JSX.Element {
 
               {role === Role.FACULTY_MENTOR || role === Role.HOD ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label htmlFor="u-emp">Employee ID</Label>
                     <Input
                       id="u-emp"
@@ -261,7 +264,7 @@ export default function UsersPage(): React.JSX.Element {
                       onChange={(e) => setEmployeeId(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label htmlFor="u-desig">Designation</Label>
                     <Input
                       id="u-desig"
@@ -272,14 +275,18 @@ export default function UsersPage(): React.JSX.Element {
                 </div>
               ) : null}
 
-              {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+              {formError ? (
+                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+                  {formError}
+                </p>
+              ) : null}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                   Cancel
                 </Button>
                 <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? 'Creating...' : 'Create'}
+                  {createMutation.isPending ? 'Creating...' : 'Create User'}
                 </Button>
               </div>
             </form>
@@ -288,17 +295,20 @@ export default function UsersPage(): React.JSX.Element {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="border-b border-border pb-4">
           <div className="flex flex-wrap items-center gap-3">
-            <Input
-              placeholder="Search name or email..."
-              className="max-w-xs"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
+            <div className="relative flex-1 min-w-[200px] max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search name or email..."
+                className="pl-9"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
             <Select
               className="w-44"
               value={roleFilter}
@@ -332,9 +342,9 @@ export default function UsersPage(): React.JSX.Element {
           </div>
           <CardTitle className="sr-only">Users table</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {usersQuery.isError ? (
-            <p className="text-sm text-destructive">Failed to load users.</p>
+            <div className="p-5 text-sm text-destructive">Failed to load users.</div>
           ) : null}
           <Table>
             <TableHeader>
@@ -343,43 +353,55 @@ export default function UsersPage(): React.JSX.Element {
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Department</TableHead>
-                <TableHead>Profile</TableHead>
+                <TableHead>Profile ID</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {usersQuery.isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    Loading users...
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={6}>
+                      <Skeleton className="h-6 w-full" />
+                    </TableCell>
+                  </TableRow>
+                ))
               ) : usersQuery.data?.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No users match the current filters.
+                  <TableCell colSpan={6} className="py-12 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                      <UsersIcon className="h-6 w-6 text-muted-foreground" />
+                      <div className="text-sm font-medium text-foreground">No matching users</div>
+                      <p className="text-xs text-muted-foreground">
+                        Try clearing your search or role filters.
+                      </p>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
                 usersQuery.data?.items.map((u) => (
                   <TableRow key={u.id}>
-                    <TableCell className="font-medium">{u.fullName}</TableCell>
-                    <TableCell>{u.email}</TableCell>
+                    <TableCell className="font-medium text-foreground">{u.fullName}</TableCell>
+                    <TableCell className="text-muted-foreground">{u.email}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{u.role}</Badge>
+                      <StatusBadge value={u.role} />
                     </TableCell>
-                    <TableCell>{u.department?.code ?? '—'}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell>
+                      {u.department ? (
+                        <Badge variant="outline">{u.department.code}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
                       {u.studentProfile
-                        ? `${u.studentProfile.rollNumber} (Y${u.studentProfile.year}-${u.studentProfile.section})`
+                        ? `${u.studentProfile.rollNumber} · Y${u.studentProfile.year}-${u.studentProfile.section}`
                         : u.facultyProfile
                           ? u.facultyProfile.employeeId
                           : '—'}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={u.status === UserStatus.ACTIVE ? 'secondary' : 'destructive'}>
-                        {u.status}
-                      </Badge>
+                      <StatusBadge value={u.status} />
                     </TableCell>
                   </TableRow>
                 ))
@@ -388,8 +410,8 @@ export default function UsersPage(): React.JSX.Element {
           </Table>
 
           {usersQuery.data ? (
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
-              <span>
+            <div className="flex items-center justify-between border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
+              <span className="tabular-nums">
                 Page {usersQuery.data.meta.page} of {usersQuery.data.meta.totalPages} (
                 {usersQuery.data.meta.total} total)
               </span>

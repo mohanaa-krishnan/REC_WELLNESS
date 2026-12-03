@@ -1,21 +1,8 @@
-import {
-  AttendanceStatus,
-  SessionStatus,
-  type SessionView,
-} from '@rec/shared-types';
+import { AttendanceStatus, SessionStatus, type SessionView } from '@rec/shared-types';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import {
-  Button,
-  Card,
-  Chip,
-  Dialog,
-  HelperText,
-  Portal,
-  Text,
-  TextInput,
-} from 'react-native-paper';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Button, Dialog, HelperText, Portal, Text, TextInput } from 'react-native-paper';
 
 import {
   ApiError,
@@ -25,8 +12,11 @@ import {
   listMySessions,
   updateSession,
 } from '../../../src/api/client';
+import { PageScroll } from '../../../src/components/PageContainer';
 import { EmptyState, ErrorState, LoadingState } from '../../../src/components/ScreenState';
-import { formatIstDateTime, formatIstSlot, humanizeEnum } from '../../../src/lib/format';
+import { StatusPill } from '../../../src/components/StatusPill';
+import { formatIstDateTime, formatIstSlot } from '../../../src/lib/format';
+import { palette, radius } from '../../../src/theme';
 
 export default function MentorSessionsScreen(): React.JSX.Element {
   const queryClient = useQueryClient();
@@ -117,7 +107,6 @@ export default function MentorSessionsScreen(): React.JSX.Element {
   const sessions = sessionsQuery.data ?? [];
   const existingKeys = new Set(sessions.map((s) => `${s.meetingId}:${s.studentId}`));
 
-  // Attended participants without a session yet (ready to start)
   const readyToStart = detailQueries.flatMap((q) => {
     const m = q.data;
     if (!m) return [];
@@ -140,42 +129,40 @@ export default function MentorSessionsScreen(): React.JSX.Element {
 
   return (
     <>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={sessionsQuery.isRefetching || meetingsQuery.isRefetching}
-            onRefresh={handleRefresh}
-          />
-        }
+      <PageScroll
+        refreshing={sessionsQuery.isRefetching || meetingsQuery.isRefetching}
+        onRefresh={handleRefresh}
       >
         {actionError && !editing ? (
-          <HelperText type="error" visible>
-            {actionError}
-          </HelperText>
+          <View style={styles.errorBox}>
+            <Text variant="bodySmall" style={styles.errorText}>
+              {actionError}
+            </Text>
+          </View>
         ) : null}
 
-        <Text variant="titleMedium" style={styles.sectionTitle}>
+        <Text variant="titleMedium" style={styles.firstSectionTitle}>
           Ready to Start ({readyToStart.length})
         </Text>
         {readyToStart.length === 0 ? (
           <EmptyState
+            icon="clipboard-check-outline"
             title="No attended mentees waiting"
-            description="Mark a mentee as ATTENDED on a meeting scheduled today or earlier to start a session."
+            description="Mark a mentee as Attended on a meeting scheduled today or earlier to begin a session."
           />
         ) : (
           readyToStart.map(({ meeting, participant }) => (
-            <Card key={`${meeting.id}:${participant.studentId}`} style={styles.card}>
-              <Card.Content>
-                <Text variant="titleMedium">{participant.student.fullName}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
-                  {meeting.title} · {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
-                </Text>
-              </Card.Content>
-              <Card.Actions>
+            <View key={`${meeting.id}:${participant.studentId}`} style={styles.card}>
+              <Text variant="titleSmall" style={styles.cardTitle}>
+                {participant.student.fullName}
+              </Text>
+              <Text variant="bodySmall" style={styles.metaText}>
+                {meeting.title} · {formatIstSlot(meeting.scheduledStart, meeting.scheduledEnd)}
+              </Text>
+              <View style={styles.actionRow}>
                 <Button
                   mode="contained"
+                  compact
                   loading={startMutation.isPending}
                   disabled={startMutation.isPending}
                   onPress={() =>
@@ -187,35 +174,48 @@ export default function MentorSessionsScreen(): React.JSX.Element {
                 >
                   Start Session
                 </Button>
-              </Card.Actions>
-            </Card>
+              </View>
+            </View>
           ))
         )}
 
         <Text variant="titleMedium" style={styles.sectionTitle}>
-          In Progress / Pending ({openSessions.length})
+          In Progress ({openSessions.length})
         </Text>
         {openSessions.length === 0 ? (
-          <Text variant="bodySmall" style={styles.muted}>
-            No sessions currently in progress.
-          </Text>
+          <View style={styles.quietBox}>
+            <Text variant="bodySmall" style={styles.metaText}>
+              No sessions currently in progress.
+            </Text>
+          </View>
         ) : (
           openSessions.map((session) => (
-            <Card key={session.id} style={styles.card} onPress={() => openEditor(session)}>
-              <Card.Content>
-                <Text variant="titleMedium">{session.student.fullName}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
-                  {session.meeting.title} · Started {formatIstDateTime(session.startedAt)}
+            <Pressable
+              key={session.id}
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+              onPress={() => openEditor(session)}
+            >
+              <View style={styles.cardTop}>
+                <Text variant="titleSmall" style={styles.cardTitle}>
+                  {session.student.fullName}
                 </Text>
-                <View style={styles.chips}>
-                  <Chip compact>{humanizeEnum(session.status)}</Chip>
-                  <Chip compact>{session.mentorRemark ? 'Remark saved' : 'Missing remark'}</Chip>
-                </View>
-              </Card.Content>
-              <Card.Actions>
-                <Button onPress={() => openEditor(session)}>Add Remark / Complete</Button>
-              </Card.Actions>
-            </Card>
+                <StatusPill value={session.status} />
+              </View>
+              <Text variant="bodySmall" style={styles.metaText}>
+                {session.meeting.title} · Started {formatIstDateTime(session.startedAt)}
+              </Text>
+              <View style={styles.pillsRow}>
+                <StatusPill
+                  value={session.mentorRemark ? 'AVAILABLE' : 'PENDING'}
+                  label={session.mentorRemark ? 'Remark saved' : 'Missing remark'}
+                />
+              </View>
+              <View style={styles.actionRow}>
+                <Button mode="contained" compact onPress={() => openEditor(session)}>
+                  Add Remark &amp; Complete
+                </Button>
+              </View>
+            </Pressable>
           ))
         )}
 
@@ -223,34 +223,51 @@ export default function MentorSessionsScreen(): React.JSX.Element {
           Completed ({completedSessions.length})
         </Text>
         {completedSessions.length === 0 ? (
-          <Text variant="bodySmall" style={styles.muted}>
-            No completed sessions yet.
-          </Text>
+          <View style={styles.quietBox}>
+            <Text variant="bodySmall" style={styles.metaText}>
+              No completed sessions yet.
+            </Text>
+          </View>
         ) : (
           completedSessions.map((session) => (
-            <Card key={session.id} style={styles.card} onPress={() => openEditor(session)}>
-              <Card.Content>
-                <Text variant="titleMedium">{session.student.fullName}</Text>
-                <Text variant="bodySmall" style={styles.muted}>
-                  {session.meeting.title} · {formatIstDateTime(session.startedAt)}
+            <Pressable
+              key={session.id}
+              style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+              onPress={() => openEditor(session)}
+            >
+              <View style={styles.cardTop}>
+                <Text variant="titleSmall" style={styles.cardTitle}>
+                  {session.student.fullName}
                 </Text>
-                <Text variant="bodyMedium" style={styles.mt8} numberOfLines={3}>
+                <StatusPill value={session.status} />
+              </View>
+              <Text variant="bodySmall" style={styles.metaText}>
+                {session.meeting.title} · {formatIstDateTime(session.startedAt)}
+              </Text>
+              <View style={styles.remarkBox}>
+                <Text variant="bodySmall" style={styles.remarkText} numberOfLines={3}>
                   {session.mentorRemark?.trim() || 'No remark recorded.'}
                 </Text>
-              </Card.Content>
-              <Card.Actions>
-                <Button onPress={() => openEditor(session)}>Edit Remark</Button>
-              </Card.Actions>
-            </Card>
+              </View>
+              <View style={styles.actionRow}>
+                <Button mode="outlined" compact onPress={() => openEditor(session)}>
+                  Edit Remark
+                </Button>
+              </View>
+            </Pressable>
           ))
         )}
-      </ScrollView>
+      </PageScroll>
 
       <Portal>
-        <Dialog visible={Boolean(editing)} onDismiss={() => setEditing(null)}>
+        <Dialog
+          visible={Boolean(editing)}
+          onDismiss={() => setEditing(null)}
+          style={styles.dialog}
+        >
           <Dialog.Title>{editing?.student.fullName ?? 'Session'}</Dialog.Title>
           <Dialog.Content>
-            <Text variant="bodySmall" style={styles.muted}>
+            <Text variant="bodySmall" style={styles.metaText}>
               {editing?.meeting.title}
             </Text>
             <TextInput
@@ -298,12 +315,50 @@ export default function MentorSessionsScreen(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1 },
-  content: { padding: 16, paddingBottom: 32 },
-  sectionTitle: { marginTop: 12, marginBottom: 8 },
-  card: { marginBottom: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  mt8: { marginTop: 8 },
+  firstSectionTitle: { marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  sectionTitle: { marginTop: 22, marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  card: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 15,
+    marginBottom: 10,
+  },
+  cardPressed: { opacity: 0.92 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cardTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
+  metaText: { color: palette.inkSecondary, marginTop: 4 },
+  pillsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
+  actionRow: { marginTop: 12, alignItems: 'flex-start' },
+  remarkBox: {
+    marginTop: 10,
+    backgroundColor: palette.surfaceSubtle,
+    borderRadius: radius.sm,
+    padding: 10,
+  },
+  remarkText: { color: palette.ink, lineHeight: 19 },
+  quietBox: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 14,
+  },
+  errorBox: {
+    backgroundColor: palette.dangerBg,
+    borderWidth: 1,
+    borderColor: palette.dangerBorder,
+    borderRadius: radius.md,
+    padding: 12,
+    marginBottom: 12,
+  },
+  errorText: { color: palette.dangerInk },
+  dialog: { backgroundColor: palette.surface, maxWidth: 520, alignSelf: 'center', width: '92%' },
   mt12: { marginTop: 12 },
-  muted: { opacity: 0.7, marginTop: 2 },
 });

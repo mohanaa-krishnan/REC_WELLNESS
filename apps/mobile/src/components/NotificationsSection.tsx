@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Divider, Text } from 'react-native-paper';
+import { Button, Divider, Text } from 'react-native-paper';
 
 import {
   listNotifications,
@@ -9,8 +9,9 @@ import {
   markNotificationRead,
 } from '../api/client';
 import { formatIstDateTime } from '../lib/format';
+import { palette, radius } from '../theme';
 
-/** Compact in-app notifications card shown on Student and Mentor Home screens. */
+/** Clean in-app notifications surface (no nested cards). */
 export function NotificationsSection(): React.JSX.Element {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -38,43 +39,50 @@ export function NotificationsSection(): React.JSX.Element {
   const unreadCount = items.filter((n) => !n.readAt).length;
 
   return (
-    <Card style={styles.card}>
-      <Card.Title
-        title="Recent Notifications"
-        right={() =>
-          unreadCount > 0 ? (
-            <Button
-              compact
-              onPress={() => markAllMutation.mutate()}
-              disabled={markAllMutation.isPending}
-            >
-              Mark all read
-            </Button>
-          ) : null
-        }
-      />
-      <Card.Content>
+    <View style={styles.section}>
+      <View style={styles.headerRow}>
+        <Text variant="titleMedium" style={styles.heading}>
+          Notifications
+        </Text>
+        {unreadCount > 0 ? (
+          <Button
+            compact
+            mode="text"
+            onPress={() => markAllMutation.mutate()}
+            disabled={markAllMutation.isPending}
+          >
+            Mark all read
+          </Button>
+        ) : null}
+      </View>
+
+      <View style={styles.surface}>
         {isLoading ? (
           <Text variant="bodySmall" style={styles.muted}>
             Loading notifications...
           </Text>
         ) : items.length === 0 ? (
           <Text variant="bodySmall" style={styles.muted}>
-            No notifications yet.
+            You are all caught up. Updates on meetings, attendance, and reschedules will appear
+            here.
           </Text>
         ) : (
           items.map((item, idx) => (
             <View key={item.id}>
               {idx > 0 ? <Divider style={styles.divider} /> : null}
               <View style={styles.row}>
+                <View style={[styles.dot, item.readAt ? styles.dotRead : styles.dotUnread]} />
                 <View style={styles.rowText}>
-                  <Text variant="titleSmall" style={!item.readAt ? styles.unread : undefined}>
+                  <Text
+                    variant="titleSmall"
+                    style={[styles.itemTitle, !item.readAt && styles.unreadTitle]}
+                  >
                     {item.title}
                   </Text>
                   <Text variant="bodySmall" style={styles.body}>
                     {item.body}
                   </Text>
-                  <Text variant="labelSmall" style={styles.muted}>
+                  <Text variant="labelSmall" style={styles.timestamp}>
                     {formatIstDateTime(item.createdAt)}
                   </Text>
                 </View>
@@ -85,24 +93,43 @@ export function NotificationsSection(): React.JSX.Element {
                     onPress={() => markOneMutation.mutate(item.id)}
                     disabled={markOneMutation.isPending}
                   >
-                    Read
+                    Mark read
                   </Button>
                 ) : null}
               </View>
             </View>
           ))
         )}
-      </Card.Content>
-    </Card>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 12 },
-  divider: { marginVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  section: { marginTop: 22 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  heading: { color: palette.ink, fontWeight: '600' },
+  surface: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 16,
+  },
+  divider: { marginVertical: 12, backgroundColor: palette.border },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
+  dotUnread: { backgroundColor: palette.primary },
+  dotRead: { backgroundColor: palette.border },
   rowText: { flex: 1 },
-  unread: { fontWeight: '700' },
-  body: { marginTop: 2 },
-  muted: { marginTop: 2, opacity: 0.65 },
+  itemTitle: { color: palette.ink, fontWeight: '500' },
+  unreadTitle: { fontWeight: '700' },
+  body: { marginTop: 2, color: palette.inkSecondary, lineHeight: 18 },
+  timestamp: { marginTop: 4, color: palette.inkMuted },
+  muted: { color: palette.inkSecondary, lineHeight: 18 },
 });

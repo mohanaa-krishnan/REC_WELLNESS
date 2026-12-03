@@ -2,10 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Slot, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 
 import { AuthProvider, groupForRole, homePathForRole, useAuth } from '../src/auth/AuthContext';
+import { palette, recPaperTheme } from '../src/theme';
 
 /** Redirects based on auth state and role. The server still enforces every permission. */
 function AuthGate({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -35,12 +36,12 @@ function AuthGate({ children }: { children: React.ReactNode }): React.JSX.Elemen
 
   if (status === 'loading') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" />
+      <View style={styles.loading}>
+        <ActivityIndicator size="large" color={palette.primary} />
       </View>
     );
   }
-  return <>{children}</>;
+  return <View style={styles.root}>{children}</View>;
 }
 
 export default function RootLayout(): React.JSX.Element {
@@ -53,9 +54,9 @@ export default function RootLayout(): React.JSX.Element {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <PaperProvider>
+      <PaperProvider theme={recPaperTheme}>
         <AuthProvider>
-          <StatusBar style="auto" />
+          <StatusBar style="dark" />
           <AuthGate>
             <Slot />
           </AuthGate>
@@ -64,3 +65,13 @@ export default function RootLayout(): React.JSX.Element {
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bg },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.bg,
+  },
+});
