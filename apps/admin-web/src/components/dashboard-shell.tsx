@@ -1,7 +1,7 @@
 'use client';
 
 import { Role } from '@rec/shared-types';
-import { Building2, GitFork, LayoutDashboard, LogOut, Users } from 'lucide-react';
+import { Building2, CalendarDays, GitFork, LayoutDashboard, LogOut, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React from 'react';
@@ -41,6 +41,12 @@ const NAV_ITEMS: NavItem[] = [
     href: '/allocations',
     label: 'Allocations',
     icon: GitFork,
+    roles: [Role.SUPER_ADMIN, Role.HOD],
+  },
+  {
+    href: '/meetings',
+    label: 'Meetings',
+    icon: CalendarDays,
     roles: [Role.SUPER_ADMIN, Role.HOD],
   },
 ];

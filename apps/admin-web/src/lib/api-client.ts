@@ -1,12 +1,18 @@
 import type {
   AllocationView,
   AuditLogView,
+  CreateMeetingResponse,
   DepartmentDetailView,
   DepartmentView,
   ErrorEnvelope,
+  HodDashboardView,
   LoginResponse,
+  MeetingDetailView,
+  MeetingStatus,
+  MeetingView,
   Paginated,
   RefreshResponse,
+  RescheduleRequestView,
   Role,
   UserStatus,
   UserView,
@@ -14,8 +20,11 @@ import type {
 import type {
   CreateAllocationInput,
   CreateDepartmentInput,
+  CreateMeetingInput,
   CreateUserInput,
+  DecideRescheduleInput,
   UpdateAllocationInput,
+  UpdateMeetingInput,
   UpdateUserInput,
 } from '@rec/validation';
 
@@ -281,5 +290,57 @@ export function updateAllocation(id: string, input: UpdateAllocationInput): Prom
 export function listAuditLogs(page = 1, pageSize = 20): Promise<Paginated<AuditLogView>> {
   return apiRequest<Paginated<AuditLogView>>(
     `/audit-logs${toQueryString({ page, pageSize })}`,
+  );
+}
+
+// ───────────────────────── Meetings & Reschedules ─────────────────────────
+
+export interface ListMeetingsParams {
+  page?: number;
+  pageSize?: number;
+  weekStart?: string;
+  departmentId?: string;
+  status?: MeetingStatus | '';
+}
+
+export function listMeetings(params: ListMeetingsParams = {}): Promise<Paginated<MeetingView>> {
+  return apiRequest<Paginated<MeetingView>>(
+    `/meetings${toQueryString({
+      page: params.page,
+      pageSize: params.pageSize,
+      weekStart: params.weekStart || undefined,
+      departmentId: params.departmentId || undefined,
+      status: params.status || undefined,
+    })}`,
+  );
+}
+
+export function getMeetingDetail(id: string): Promise<MeetingDetailView> {
+  return apiRequest<MeetingDetailView>(`/meetings/${id}`);
+}
+
+export function createMeeting(input: CreateMeetingInput): Promise<CreateMeetingResponse> {
+  return apiRequest<CreateMeetingResponse>('/meetings', { method: 'POST', body: input });
+}
+
+export function updateMeeting(id: string, input: UpdateMeetingInput): Promise<MeetingDetailView> {
+  return apiRequest<MeetingDetailView>(`/meetings/${id}`, { method: 'PATCH', body: input });
+}
+
+export function decideReschedule(
+  id: string,
+  input: DecideRescheduleInput,
+): Promise<RescheduleRequestView> {
+  return apiRequest<RescheduleRequestView>(`/reschedules/${id}`, {
+    method: 'PATCH',
+    body: input,
+  });
+}
+
+// ───────────────────────── Dashboard ─────────────────────────
+
+export function getHodDashboard(departmentId?: string): Promise<HodDashboardView> {
+  return apiRequest<HodDashboardView>(
+    `/dashboard/hod${toQueryString({ departmentId: departmentId || undefined })}`,
   );
 }
