@@ -38,6 +38,7 @@ import {
   type MeetingDetailRow,
   participantInclude,
   type ParticipantRow,
+  type RescheduleRow,
   type SessionRow,
   toMeetingDetailView,
   toMeetingView,
@@ -462,6 +463,23 @@ export class MeetingsService {
     return sessions;
   }
 
+  private scopeReschedules(
+    actor: AuthUser,
+    reschedules: RescheduleRow[],
+    scopedParticipants: ParticipantRow[],
+  ): RescheduleRow[] {
+    if (actor.role === Role.STUDENT) {
+      return reschedules.filter((r) => r.requestedById === actor.id);
+    }
+    if (actor.role === Role.FACULTY_MENTOR) {
+      const menteeIds = new Set(scopedParticipants.map((p) => p.studentId));
+      return reschedules.filter(
+        (r) => r.requestedById === actor.id || menteeIds.has(r.requestedById),
+      );
+    }
+    return reschedules;
+  }
+
   private mapMeetingSummaryForActor(actor: AuthUser, row: MeetingDetailRow): MeetingView {
     const scopedParticipants = this.scopeParticipants(actor, row.participants);
     const myParticipation =
@@ -472,8 +490,15 @@ export class MeetingsService {
   private mapMeetingDetailForActor(actor: AuthUser, row: MeetingDetailRow): MeetingDetailView {
     const scopedParticipants = this.scopeParticipants(actor, row.participants);
     const scopedSessions = this.scopeSessions(actor, row.sessions);
+    const scopedReschedules = this.scopeReschedules(actor, row.rescheduleRequests, scopedParticipants);
     const myParticipation =
       actor.role === Role.STUDENT ? (scopedParticipants[0] ?? null) : undefined;
-    return toMeetingDetailView(row, scopedParticipants, scopedSessions, myParticipation);
+    return toMeetingDetailView(
+      row,
+      scopedParticipants,
+      scopedSessions,
+      myParticipation,
+      scopedReschedules,
+    );
   }
 }

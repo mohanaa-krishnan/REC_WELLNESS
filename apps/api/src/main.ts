@@ -54,20 +54,27 @@ async function bootstrap(): Promise<void> {
     maxAge: 600,
   });
 
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder()
-      .setTitle('REC Student Wellness API')
-      .setDescription('Phase 1-2: authentication, RBAC, users, departments and mentor allocations')
-      .setVersion('0.1.0')
-      .addBearerAuth()
-      .build(),
-  );
-  SwaggerModule.setup('api/docs', app, document);
+  const nodeEnv = config.get('NODE_ENV', { infer: true });
+  if (nodeEnv !== 'production') {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle('REC Student Wellness API')
+        .setDescription('REC Student Wellness REST API')
+        .setVersion('0.1.0')
+        .addBearerAuth()
+        .build(),
+    );
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = config.get('PORT', { infer: true });
   await app.listen(port);
-  logger.log(`API listening on http://localhost:${port}/api/v1 (docs: /api/docs)`);
+  logger.log(
+    nodeEnv !== 'production'
+      ? `API listening on http://localhost:${port}/api/v1 (docs: /api/docs)`
+      : `API listening on http://localhost:${port}/api/v1`,
+  );
 }
 
 void bootstrap();

@@ -4,6 +4,7 @@ import {
   AvailabilityStatus,
   MeetingMode,
   MeetingStatus,
+  RescheduleStatus,
   Role,
   UnavailabilityReason,
 } from '@rec/shared-types';
@@ -295,6 +296,69 @@ describe('MeetingsService', () => {
           records: [{ studentId: 'student-1', status: AttendanceStatus.ATTENDED }],
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('getById information isolation', () => {
+    it('hides other students participants and reschedule requests from a student caller', async () => {
+      const { service, prisma } = build();
+      const now = new Date();
+      prisma.meeting.findUnique.mockResolvedValue({
+        ...makeMeetingRow([
+          makeParticipantRow('student-1', 'mentor-1'),
+          makeParticipantRow('student-2', 'mentor-2'),
+        ]),
+        rescheduleRequests: [
+          {
+            id: 'req-own',
+            meetingId: MEETING_ID,
+            requestedById: 'student-1',
+            requestedBy: {
+              id: 'student-1',
+              fullName: 'Student 1',
+              email: 'student1.cse@rec.edu.in',
+              departmentId: CSE,
+            },
+            reason: 'Own lab conflict',
+            proposedStart: now,
+            proposedEnd: new Date(now.getTime() + 3600_000),
+            mode: MeetingMode.ONLINE,
+            status: RescheduleStatus.PENDING,
+            decidedById: null,
+            decidedBy: null,
+            decidedAt: null,
+            decidedNote: null,
+            createdAt: now,
+          },
+          {
+            id: 'req-other',
+            meetingId: MEETING_ID,
+            requestedById: 'student-2',
+            requestedBy: {
+              id: 'student-2',
+              fullName: 'Student 2',
+              email: 'student2.cse@rec.edu.in',
+              departmentId: CSE,
+            },
+            reason: 'Private medical appointment',
+            proposedStart: now,
+            proposedEnd: new Date(now.getTime() + 3600_000),
+            mode: MeetingMode.ONLINE,
+            status: RescheduleStatus.REJECTED,
+            decidedById: null,
+            decidedBy: null,
+            decidedAt: null,
+            decidedNote: null,
+            createdAt: now,
+          },
+        ],
+      });
+      prisma.meetingParticipant.findUnique.mockResolvedValue({ id: 'p-student-1' });
+
+      const detail = await service.getById(student1, MEETING_ID);
+
+      expect(detail.participants.map((p) => p.studentId)).toEqual(['student-1']);
+      expect(detail.rescheduleRequests.map((r) => r.id)).toEqual(['req-own']);
     });
   });
 });

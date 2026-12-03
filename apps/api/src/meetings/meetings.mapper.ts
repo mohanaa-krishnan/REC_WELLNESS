@@ -194,11 +194,12 @@ export function toMeetingDetailView(
   scopedParticipants: ParticipantRow[],
   scopedSessions: SessionRow[],
   myParticipation?: ParticipantRow | null,
+  scopedReschedules?: RescheduleRow[],
 ): MeetingDetailView {
   return {
     ...toMeetingView(row, scopedParticipants, myParticipation),
     participants: scopedParticipants.map(toParticipantView),
     sessions: scopedSessions.map(toSessionView),
-    rescheduleRequests: row.rescheduleRequests.map(toRescheduleView),
+    rescheduleRequests: (scopedReschedules ?? row.rescheduleRequests).map(toRescheduleView),
   };
 }
