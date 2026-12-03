@@ -6,7 +6,6 @@ const TABS: TabDef[] = [
   { name: 'index', title: 'Home', icon: 'home-outline' },
   { name: 'schedule', title: 'Schedule', icon: 'calendar-clock-outline' },
   { name: 'sessions', title: 'Sessions', icon: 'account-voice' },
-  { name: 'summary', title: 'Summary', icon: 'file-document-outline' },
   { name: 'profile', title: 'Profile', icon: 'account-circle-outline' },
 ];
 

@@ -1,9 +1,26 @@
 import type {
+  AllocationView,
   ErrorEnvelope,
   LoginResponse,
+  MeetingDetailView,
+  MeetingParticipantView,
+  MeetingView,
+  MentorDashboardView,
+  NotificationView,
+  Paginated,
   RefreshResponse,
+  RescheduleRequestView,
+  SessionView,
+  StudentDashboardView,
   UserView,
 } from '@rec/shared-types';
+import type {
+  AcknowledgeMeetingInput,
+  CreateRescheduleInput,
+  CreateSessionInput,
+  MarkAttendanceInput,
+  UpdateSessionInput,
+} from '@rec/validation';
 
 import { API_URL } from '../config';
 import { clearTokens, loadTokens, saveTokens } from '../storage/tokens';
@@ -38,7 +55,11 @@ interface RequestOptions {
   auth?: boolean;
 }
 
-async function rawRequest(path: string, options: RequestOptions, accessToken?: string): Promise<Response> {
+async function rawRequest(
+  path: string,
+  options: RequestOptions,
+  accessToken?: string,
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
@@ -152,4 +173,92 @@ export async function logout(): Promise<void> {
 
 export function getMe(): Promise<UserView> {
   return request<UserView>('/auth/me');
+}
+
+// ───────────────────── Phase 3: Core mentoring endpoints ─────────────────────
+
+export function getStudentDashboard(): Promise<StudentDashboardView> {
+  return request<StudentDashboardView>('/dashboard/student');
+}
+
+export function getMentorDashboard(): Promise<MentorDashboardView> {
+  return request<MentorDashboardView>('/dashboard/mentor');
+}
+
+export function listMyMeetings(): Promise<MeetingView[]> {
+  return request<MeetingView[]>('/meetings/my');
+}
+
+export function getMeetingDetail(id: string): Promise<MeetingDetailView> {
+  return request<MeetingDetailView>(`/meetings/${id}`);
+}
+
+export function acknowledgeMeeting(
+  meetingId: string,
+  input: AcknowledgeMeetingInput,
+): Promise<MeetingParticipantView> {
+  return request<MeetingParticipantView>(`/meetings/${meetingId}/acknowledge`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function markAttendance(
+  meetingId: string,
+  input: MarkAttendanceInput,
+): Promise<MeetingParticipantView[]> {
+  return request<MeetingParticipantView[]>(`/meetings/${meetingId}/attendance`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function requestReschedule(
+  meetingId: string,
+  input: CreateRescheduleInput,
+): Promise<RescheduleRequestView> {
+  return request<RescheduleRequestView>(`/meetings/${meetingId}/reschedule`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function listMySessions(): Promise<SessionView[]> {
+  return request<SessionView[]>('/sessions/my');
+}
+
+export function createSession(input: CreateSessionInput): Promise<SessionView> {
+  return request<SessionView>('/sessions', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function getSessionDetail(id: string): Promise<SessionView> {
+  return request<SessionView>(`/sessions/${id}`);
+}
+
+export function updateSession(id: string, input: UpdateSessionInput): Promise<SessionView> {
+  return request<SessionView>(`/sessions/${id}`, {
+    method: 'PATCH',
+    body: input,
+  });
+}
+
+export function listMyAllocations(): Promise<Paginated<AllocationView>> {
+  return request<Paginated<AllocationView>>('/allocations?isActive=true&pageSize=100');
+}
+
+export function listNotifications(page = 1, pageSize = 20): Promise<Paginated<NotificationView>> {
+  return request<Paginated<NotificationView>>(
+    `/notifications?page=${page}&pageSize=${pageSize}`,
+  );
+}
+
+export function markNotificationRead(id: string): Promise<NotificationView> {
+  return request<NotificationView>(`/notifications/${id}/read`, { method: 'PATCH' });
+}
+
+export function markAllNotificationsRead(): Promise<{ updatedCount: number }> {
+  return request<{ updatedCount: number }>('/notifications/read-all', { method: 'PATCH' });
 }
