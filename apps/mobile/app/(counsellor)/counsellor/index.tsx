@@ -33,44 +33,45 @@ export default function CounsellorHomeScreen(): React.JSX.Element {
 
   return (
     <PageScroll
+      maxWidth={840}
       refreshing={deptsQuery.isRefetching}
       onRefresh={() => void deptsQuery.refetch()}
     >
       <Text variant="headlineSmall" style={styles.greeting}>
-        Welcome, {user?.fullName ?? 'Counsellor'}
+        {user?.fullName ?? 'Counsellor'}
       </Text>
       <Text variant="bodySmall" style={styles.subtitle}>
         Student Counselling Cell · Cross-department support
       </Text>
 
-      {/* Summary strip */}
-      <View style={styles.metricsStrip}>
-        <View style={styles.metricCell}>
-          <Text variant="labelSmall" style={styles.metricLabel}>
+      {/* Flat Matte Summary Tiles */}
+      <View style={styles.tilesRow}>
+        <View style={[styles.matteTile, styles.tileLavender]}>
+          <Text style={[styles.tileLabel, { color: palette.tileLavenderInk }]}>
             Departments Covered
           </Text>
-          <Text variant="headlineSmall" style={styles.metricValue}>
+          <Text style={[styles.tileValue, { color: palette.tileLavenderInk }]}>
             {departments.length}
           </Text>
         </View>
-        <View style={[styles.metricCell, styles.metricDivider]}>
-          <Text variant="labelSmall" style={styles.metricLabel}>
+        <View style={[styles.matteTile, styles.tileSand]}>
+          <Text style={[styles.tileLabel, { color: palette.tileSandInk }]}>
             Active Referrals
           </Text>
-          <Text variant="headlineSmall" style={styles.metricValue}>
-            0
-          </Text>
+          <Text style={[styles.tileValue, { color: palette.tileSandInk }]}>0</Text>
         </View>
       </View>
 
-      {/* Emergency protocol card */}
+      {/* Emergency protocol panel */}
       <View style={styles.protocolBox}>
         <View style={styles.protocolRow}>
-          <MaterialCommunityIcons
-            name="shield-alert-outline"
-            size={20}
-            color={palette.primary}
-          />
+          <View style={styles.protocolBadge}>
+            <MaterialCommunityIcons
+              name="shield-alert-outline"
+              size={18}
+              color={palette.white}
+            />
+          </View>
           <View style={styles.flex1}>
             <Text variant="titleSmall" style={styles.protocolTitle}>
               Confidential Referral &amp; Safety Protocol
@@ -83,27 +84,33 @@ export default function CounsellorHomeScreen(): React.JSX.Element {
           </View>
         </View>
         <Button
-          mode="outlined"
+          mode="contained"
           compact
-          style={styles.mt10}
+          style={styles.mt12}
           onPress={() => router.push('/counsellor/cases')}
         >
           Open Flagged Cases
         </Button>
       </View>
 
-      <Text variant="titleMedium" style={styles.sectionTitle}>
-        Departments in Scope ({departments.length})
-      </Text>
-      {departments.length === 0 ? (
-        <EmptyState
-          icon="domain"
-          title="No departments configured"
-          description="Departments visible to the Student Counselling Cell will appear here."
-        />
-      ) : (
-        <View style={styles.card}>
-          {departments.map((dept, idx) => (
+      <View style={styles.bentoPanel}>
+        <View style={styles.panelHeader}>
+          <View style={styles.darkIconBadge}>
+            <MaterialCommunityIcons name="domain" size={16} color={palette.white} />
+          </View>
+          <Text variant="titleMedium" style={styles.panelTitle}>
+            Departments in Scope ({departments.length})
+          </Text>
+        </View>
+
+        {departments.length === 0 ? (
+          <EmptyState
+            icon="domain"
+            title="No departments configured"
+            description="Departments visible to the Student Counselling Cell will appear here."
+          />
+        ) : (
+          departments.map((dept, idx) => (
             <View key={dept.id}>
               {idx > 0 ? <Divider style={styles.divider} /> : null}
               <View style={styles.deptRow}>
@@ -118,50 +125,86 @@ export default function CounsellorHomeScreen(): React.JSX.Element {
                 <StatusPill value="NEUTRAL" label={dept.code} />
               </View>
             </View>
-          ))}
-        </View>
-      )}
+          ))
+        )}
+      </View>
     </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  greeting: { color: palette.ink, fontWeight: '700' },
-  subtitle: { color: palette.inkSecondary, marginTop: 2 },
-  sectionTitle: { marginTop: 22, marginBottom: 8, color: palette.ink, fontWeight: '600' },
+  greeting: { color: palette.ink, fontWeight: '700', letterSpacing: -0.3 },
+  subtitle: { color: palette.inkSecondary, marginTop: 3 },
   flex1: { flex: 1 },
-  metricsStrip: {
-    marginTop: 14,
+  tilesRow: {
+    marginTop: 16,
     flexDirection: 'row',
-    backgroundColor: palette.surface,
+    gap: 12,
+  },
+  matteTile: {
+    flex: 1,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: palette.border,
-    overflow: 'hidden',
+    padding: 16,
   },
-  metricCell: { flex: 1, paddingVertical: 14, paddingHorizontal: 16 },
-  metricDivider: { borderLeftWidth: 1, borderLeftColor: palette.border },
-  metricLabel: { color: palette.inkSecondary },
-  metricValue: { color: palette.ink, fontWeight: '700', marginTop: 2 },
+  tileLavender: {
+    backgroundColor: palette.tileLavenderBg,
+    borderColor: palette.tileLavenderBorder,
+  },
+  tileSand: {
+    backgroundColor: palette.tileSandBg,
+    borderColor: palette.tileSandBorder,
+  },
+  tileLabel: { fontSize: 12, fontWeight: '600' },
+  tileValue: {
+    marginTop: 6,
+    fontSize: 28,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
   protocolBox: {
-    marginTop: 14,
+    marginTop: 16,
     backgroundColor: palette.primarySoft,
     borderWidth: 1,
-    borderColor: '#C5DFDD',
-    borderRadius: radius.lg,
-    padding: 15,
+    borderColor: palette.primarySoftBorder,
+    borderRadius: radius.xl,
+    padding: 18,
   },
-  protocolRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  protocolRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  protocolBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: palette.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   protocolTitle: { color: palette.primarySoftInk, fontWeight: '700' },
-  protocolBody: { color: palette.primarySoftInk, marginTop: 3, lineHeight: 18 },
-  mt10: { marginTop: 12, alignSelf: 'flex-start', backgroundColor: palette.surface },
-  card: {
+  protocolBody: { color: palette.primarySoftInk, marginTop: 4, lineHeight: 19 },
+  mt12: { marginTop: 14, alignSelf: 'flex-start' },
+  bentoPanel: {
+    marginTop: 18,
     backgroundColor: palette.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: palette.border,
-    paddingHorizontal: 16,
+    padding: 18,
   },
+  panelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  darkIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: palette.obsidian,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  panelTitle: { color: palette.ink, fontWeight: '600' },
   deptRow: {
     paddingVertical: 12,
     flexDirection: 'row',

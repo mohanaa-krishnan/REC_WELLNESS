@@ -41,15 +41,15 @@ function useWebInterFont(): void {
       style.id = 'rec-web-base-style';
       style.textContent = `
         html, body, #root {
-          background-color: #F8F7F4;
-          color: #171A1F;
+          background-color: #F5F2EA;
+          color: #18171C;
           font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
           font-feature-settings: "cv02", "cv03", "cv04", "cv11";
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
-          caret-color: #0F5C5B;
+          caret-color: #681C98;
         }
-        ::selection { background-color: #D0ECEA; color: #0B3F3E; }
+        ::selection { background-color: #E7D5F7; color: #3D0E5C; }
         input, textarea, button { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
         input:focus, textarea:focus { outline: none; }
       `;

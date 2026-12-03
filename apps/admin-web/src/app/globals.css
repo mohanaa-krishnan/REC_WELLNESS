@@ -4,25 +4,42 @@
 
 @layer base {
   :root {
-    /* Warm institutional alabaster ground + crisp white elevated surfaces + deep academic teal accent */
-    --background: 40 20% 97%;
-    --foreground: 220 15% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 220 15% 11%;
-    --primary: 179 72% 21%;
+    /* Warm linen canvas + matte ivory panels + REC Royal Purple (#681C98) + Obsidian rail (#16151A) */
+    --background: 43 29% 94%;
+    --foreground: 252 10% 10%;
+    --card: 45 43% 99%;
+    --card-foreground: 252 10% 10%;
+    --primary: 277 69% 35%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 39 20% 93%;
-    --secondary-foreground: 220 15% 16%;
-    --muted: 39 18% 94%;
-    --muted-foreground: 220 9% 40%;
-    --accent: 178 38% 93%;
-    --accent-foreground: 179 72% 18%;
-    --destructive: 0 72% 45%;
+    --secondary: 42 25% 91%;
+    --secondary-foreground: 252 10% 15%;
+    --muted: 42 22% 92%;
+    --muted-foreground: 257 8% 37%;
+    --accent: 274 56% 94%;
+    --accent-foreground: 277 72% 25%;
+    --destructive: 0 68% 44%;
     --destructive-foreground: 0 0% 100%;
-    --border: 38 16% 88%;
-    --input: 38 14% 82%;
-    --ring: 179 72% 21%;
-    --radius: 0.5rem;
+    --border: 41 21% 87%;
+    --input: 41 18% 80%;
+    --ring: 277 69% 35%;
+    --radius: 0.75rem;
+
+    /* REC brand & matte bento surface tokens (flat opaque fills, zero glassmorphism) */
+    --rec-purple: #681C98;
+    --rec-purple-hover: #521579;
+    --rec-gold: #EAB938;
+    --rail-bg: #16151A;
+    --rail-surface: #222029;
+    --tile-lavender: #EAE0F7;
+    --tile-lavender-border: #D7C4EF;
+    --tile-sand: #F5E6C4;
+    --tile-sand-border: #E6CE97;
+    --tile-sage: #DCEEE2;
+    --tile-sage-border: #BCDEC8;
+    --tile-coral: #F6DDD8;
+    --tile-coral-border: #E8BCB3;
+    --tile-stone: #EFECE4;
+    --tile-stone-border: #DFD9CC;
   }
 
   * {
@@ -41,8 +58,8 @@
   }
 
   ::selection {
-    background-color: hsl(178 44% 87%);
-    color: hsl(179 75% 14%);
+    background-color: #E7D5F7;
+    color: #3D0E5C;
   }
 
   /* Subtle themed scrollbars */
@@ -54,11 +71,11 @@
     background: hsl(var(--background));
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(38 14% 80%);
+    background: #D6D0C4;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(38 12% 68%);
+    background: #BDB6A7;
   }
 }
 

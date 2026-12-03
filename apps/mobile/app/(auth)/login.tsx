@@ -71,11 +71,11 @@ export default function LoginScreen(): React.JSX.Element {
         contentContainerStyle={[styles.page, isWide ? styles.pageRow : styles.pageColumn]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Left institutional panel — matches Admin Portal split layout & typography */}
+        {/* Left REC Royal Purple institutional panel — mirrors Admin Portal split layout & Inter typography */}
         <View style={[styles.brandPanel, isWide ? styles.brandPanelWide : styles.brandPanelCompact]}>
           <View style={styles.brandTop}>
             <View style={styles.brandIcon}>
-              <MaterialCommunityIcons name="shield-check-outline" size={22} color={palette.white} />
+              <Text style={styles.brandEmblem}>R</Text>
             </View>
             <View>
               <Text style={styles.brandName}>REC Student Wellness</Text>
@@ -98,7 +98,7 @@ export default function LoginScreen(): React.JSX.Element {
                   <MaterialCommunityIcons
                     name="check-circle-outline"
                     size={16}
-                    color="#A7F3D0"
+                    color={palette.goldLight}
                     style={styles.bulletIcon}
                   />
                   <Text style={styles.bulletText}>{item}</Text>
@@ -115,7 +115,7 @@ export default function LoginScreen(): React.JSX.Element {
           </View>
         </View>
 
-        {/* Right sign-in panel — exact Admin Portal card, label, input, and button styling */}
+        {/* Right matte warm-linen sign-in panel */}
         <View style={[styles.formPanel, isWide ? styles.formPanelWide : styles.formPanelCompact]}>
           <View style={styles.card}>
             <View style={styles.cardHeader}>
@@ -134,7 +134,7 @@ export default function LoginScreen(): React.JSX.Element {
                   render={({ field: { onChange, onBlur, value } }) => (
                     <TextInput
                       placeholder="student1.cse@rec.edu.in"
-                      placeholderTextColor="#8B919C"
+                      placeholderTextColor="#8B8696"
                       autoCapitalize="none"
                       autoComplete="email"
                       keyboardType="email-address"
@@ -174,7 +174,7 @@ export default function LoginScreen(): React.JSX.Element {
                     render={({ field: { onChange, onBlur, value } }) => (
                       <TextInput
                         placeholder="Enter your password"
-                        placeholderTextColor="#8B919C"
+                        placeholderTextColor="#8B8696"
                         autoCapitalize="none"
                         secureTextEntry={!showPassword}
                         returnKeyType="go"
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   pageRow: { flexDirection: 'row' },
   pageColumn: { flexDirection: 'column' },
 
-  /* Left institutional teal panel */
+  /* Left REC Royal Purple panel */
   brandPanel: {
     backgroundColor: palette.primary,
     justifyContent: 'space-between',
@@ -271,12 +271,20 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brandIcon: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: palette.primaryHover,
+    borderWidth: 1.5,
+    borderColor: palette.gold,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  brandEmblem: {
+    ...baseFont,
+    fontSize: 20,
+    fontWeight: '700',
+    color: palette.white,
   },
   brandName: {
     ...baseFont,
@@ -288,7 +296,7 @@ const styles = StyleSheet.create({
   brandSub: {
     ...baseFont,
     fontSize: 12,
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.78)',
     marginTop: 1,
   },
   brandMiddle: {
@@ -344,7 +352,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.72)',
   },
 
-  /* Right sign-in panel */
+  /* Right matte warm-linen sign-in panel */
   formPanel: {
     backgroundColor: palette.bg,
     alignItems: 'center',
@@ -363,15 +371,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 448,
     backgroundColor: palette.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: palette.border,
     padding: 32,
-    shadowColor: '#171A1F',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 1,
   },
   cardHeader: {
     marginBottom: 24,
@@ -404,21 +407,21 @@ const styles = StyleSheet.create({
   },
   input: {
     ...baseFont,
-    height: 40,
+    height: 42,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
-    paddingHorizontal: 12,
+    backgroundColor: palette.surfacePure,
+    paddingHorizontal: 14,
     fontSize: 14,
     color: palette.ink,
   },
   passwordWrap: {
-    height: 40,
+    height: 42,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
+    backgroundColor: palette.surfacePure,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -426,7 +429,7 @@ const styles = StyleSheet.create({
     ...baseFont,
     flex: 1,
     height: '100%',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     fontSize: 14,
     color: palette.ink,
   },
@@ -469,7 +472,7 @@ const styles = StyleSheet.create({
     color: palette.dangerInk,
   },
   submitButton: {
-    height: 42,
+    height: 44,
     borderRadius: radius.md,
     backgroundColor: palette.primary,
     alignItems: 'center',
@@ -485,7 +488,7 @@ const styles = StyleSheet.create({
   submitButtonText: {
     ...baseFont,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: palette.white,
   },
 });

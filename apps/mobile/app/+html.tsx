@@ -3,8 +3,8 @@ import type { PropsWithChildren } from 'react';
 import React from 'react';
 
 /**
- * Web-only HTML root for Expo Router. Loads the exact Inter font and warm institutional
- * surface tokens used by the Next.js Admin Portal so both apps share identical typography.
+ * Web-only HTML root for Expo Router. Loads Inter and REC Warm Linen + Royal Purple
+ * tokens matching apps/admin-web/src/app/globals.css.
  */
 export default function Root({ children }: PropsWithChildren): React.JSX.Element {
   return (
@@ -26,17 +26,17 @@ export default function Root({ children }: PropsWithChildren): React.JSX.Element
             __html: `
               html, body, #root {
                 height: 100%;
-                background-color: #F8F7F4;
-                color: #171A1F;
+                background-color: #F5F2EA;
+                color: #18171C;
                 font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
                 font-feature-settings: "cv02", "cv03", "cv04", "cv11";
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;
-                caret-color: #0F5C5B;
+                caret-color: #681C98;
               }
               ::selection {
-                background-color: #D0ECEA;
-                color: #0B3F3E;
+                background-color: #E7D5F7;
+                color: #3D0E5C;
               }
               input, textarea, button {
                 font-family: 'Inter', system-ui, -apple-system, sans-serif;

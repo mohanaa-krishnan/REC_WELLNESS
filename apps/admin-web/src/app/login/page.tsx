@@ -51,18 +51,24 @@ export default function LoginPage(): React.JSX.Element {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-12">
-      {/* Left institutional panel */}
-      <div className="flex flex-col justify-between bg-primary p-8 text-primary-foreground lg:col-span-5 lg:p-12">
+      {/* Left REC Royal Purple institutional panel */}
+      <div className="flex flex-col justify-between bg-[#681C98] p-8 text-white lg:col-span-5 lg:p-12">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/15">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 3L4 7v5c0 5 3.4 8.4 8 9 4.6-.6 8-4 8-9V7l-8-4z" strokeLinejoin="round" />
-              <path d="M8.5 12.5h2l1.2-2.4 1.6 4.2 1.2-1.8h1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#F0C040]/70 bg-[#521579]">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path
+                d="M6.5 19V5.5h5.8c2.6 0 4.2 1.3 4.2 3.6 0 1.8-1 3.1-2.8 3.5L17.2 19h-2.9l-3.1-6H9.2V19H6.5Z"
+                fill="#FFFFFF"
+              />
+              <path
+                d="M11.6 8.2c.5-.8 1.2-1.1 1.7-.4.4.6.1 1.4-.5 1.8-.6-.3-1.4-.6-1.2-1.4Z"
+                fill="#F0C040"
+              />
             </svg>
           </div>
           <div>
             <div className="text-base font-semibold tracking-tight">REC Student Wellness</div>
-            <div className="text-xs text-primary-foreground/75">
+            <div className="text-xs text-white/75">
               Rajalakshmi Engineering College, Chennai
             </div>
           </div>
@@ -72,35 +78,35 @@ export default function LoginPage(): React.JSX.Element {
           <h1 className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
             Department &amp; Institutional Mentoring Administration
           </h1>
-          <p className="max-w-md text-sm leading-relaxed text-primary-foreground/85">
+          <p className="max-w-md text-sm leading-relaxed text-white/85">
             Manage weekly mentor-mentee schedules, monitor attendance and session completion, and
             approve reschedule requests within your authorized scope.
           </p>
-          <ul className="space-y-2.5 pt-2 text-sm text-primary-foreground/90">
+          <ul className="space-y-2.5 pt-2 text-sm text-white/90">
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F4D06F]" />
               <span>HODs manage students, mentors, and weekly meetings in their department</span>
             </li>
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F4D06F]" />
               <span>Super Admins oversee institution-wide departments and mentoring metrics</span>
             </li>
             <li className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-200" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F4D06F]" />
               <span>Every access check and write operation is enforced and audited server-side</span>
             </li>
           </ul>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-primary-foreground/70">
+        <div className="flex items-center gap-2 text-xs text-white/70">
           <Lock className="h-3.5 w-3.5" />
           <span>Students, mentors, and counsellors sign in via the mobile app.</span>
         </div>
       </div>
 
-      {/* Right sign-in form */}
+      {/* Right matte warm-linen sign-in panel */}
       <div className="flex items-center justify-center bg-background p-6 sm:p-10 lg:col-span-7">
-        <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-[0_2px_8px_rgba(23,26,31,0.05)] sm:p-8">
+        <div className="w-full max-w-md rounded-[22px] border border-border bg-card p-6 sm:p-8">
           <div className="space-y-1.5">
             <h2 className="text-xl font-semibold tracking-tight text-foreground">
               Sign in to Admin Portal
@@ -142,7 +148,7 @@ export default function LoginPage(): React.JSX.Element {
             {serverError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+                className="flex items-start gap-2.5 rounded-xl border border-[#E8BCB3] bg-[#F6DDD8] px-3.5 py-2.5 text-sm text-[#7A1E15]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{serverError}</span>

@@ -12,7 +12,7 @@ export interface TabDef {
   icon: IconName;
 }
 
-/** Renders a clean bottom-tab navigator themed to REC Wellness. */
+/** Renders a clean flat bottom-tab navigator themed to REC Royal Purple + Warm Linen. */
 export function RoleTabs({ tabs }: { tabs: TabDef[] }): React.JSX.Element {
   return (
     <Tabs
@@ -27,7 +27,7 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }): React.JSX.Element {
         },
         headerTitleStyle: {
           color: palette.ink,
-          fontSize: 17,
+          fontSize: 16,
           fontWeight: '600',
         },
         tabBarActiveTintColor: palette.primary,
@@ -36,9 +36,9 @@ export function RoleTabs({ tabs }: { tabs: TabDef[] }): React.JSX.Element {
           backgroundColor: palette.surface,
           borderTopWidth: 1,
           borderTopColor: palette.border,
-          height: 60,
-          paddingBottom: 6,
-          paddingTop: 6,
+          height: 62,
+          paddingBottom: 7,
+          paddingTop: 7,
           elevation: 0,
         },
         tabBarLabelStyle: {

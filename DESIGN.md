@@ -7,8 +7,9 @@ Unified **Operate-mode** institutional UI system shared across the Next.js Admin
 ## 1. Visual Direction & Physical Scene
 
 - **Usage scene:** Campus daylight in classrooms, corridors, and department offices (8:00 AM – 5:00 PM IST) on mobile phones and office desktops.
-- **Mode:** **Operate** — scanability, role clarity, tabular precision, and restraint over visual noise.
-- **Color strategy:** **Restrained** — warm alabaster canvas, crisp white elevated surfaces, warm neutral secondary chrome, and one institutional accent (**Deep Academic Teal**).
+- **Mode:** **Operate** — scanability, role clarity, tabular precision, and tactile matte structure over visual noise.
+- **Brand anchor:** Sampled directly from the **Rajalakshmi Engineering College (REC)** official emblem — **REC Royal Purple (`#681C98`)** paired with **REC Torch Gold (`#EAB938`)**.
+- **Surface language:** Warm linen canvas (`#F5F2EA`), flat matte ivory bento panels (`#FCFBF8`, `20–22px` radii, crisp `1px` warm stone borders), high-contrast obsidian floating rail (`#16151A`) on desktop web, and opaque matte pastel summary tiles. **Zero glassmorphism (`backdrop-filter` / blur), zero gradients, zero neon glows.**
 
 ---
 
@@ -16,33 +17,44 @@ Unified **Operate-mode** institutional UI system shared across the Next.js Admin
 
 | Role | Hex | CSS Variable (`admin-web`) | Mobile Token (`apps/mobile/src/theme.ts`) |
 |---|---|---|---|
-| Canvas ground | `#F8F7F4` | `--background: 40 20% 97%` | `palette.bg` |
-| Elevated surface | `#FFFFFF` | `--card: 0 0% 100%` | `palette.surface` |
-| Secondary neutral (sidebar, headers) | `#F2EFE9` | `--secondary: 39 20% 93%` | `palette.surfaceSubtle` |
-| Hairline border | `#E5E1D8` | `--border: 38 16% 88%` | `palette.border` |
-| Input border | `#D4CFC3` | `--input: 38 14% 82%` | `palette.borderStrong` |
-| Primary ink | `#171A1F` | `--foreground: 220 15% 11%` | `palette.ink` |
-| Secondary ink | `#5A606B` | `--muted-foreground: 220 9% 40%` | `palette.inkSecondary` |
-| Institutional accent | `#0F5C5B` | `--primary: 179 72% 21%` | `palette.primary` |
-| Accent soft tint | `#E8F3F2` | `--accent: 178 38% 93%` | `palette.primarySoft` |
+| Canvas ground (Warm Linen) | `#F5F2EA` | `--background: 43 29% 94%` | `palette.bg` |
+| Bento panel surface (Matte Ivory) | `#FCFBF8` | `--card: 45 43% 99%` | `palette.surface` |
+| Recessed neutral (chips, table heads) | `#EFECE4` | `--secondary: 42 25% 91%` | `palette.surfaceSubtle` |
+| Floating desktop rail (Obsidian) | `#16151A` | `--rail-bg: #16151A` | `palette.obsidian` |
+| Hairline border | `#E6E1D6` | `--border: 41 21% 87%` | `palette.border` |
+| Input border | `#D3CCB9` | `--input: 41 18% 80%` | `palette.borderStrong` |
+| Primary ink | `#18171C` | `--foreground: 252 10% 10%` | `palette.ink` |
+| Secondary ink | `#5C5866` | `--muted-foreground: 257 8% 37%` | `palette.inkSecondary` |
+| REC Primary Purple | `#681C98` | `--primary: 277 69% 35%` | `palette.primary` |
+| REC Primary Hover | `#521579` | `--rec-purple-hover: #521579` | `palette.primaryHover` |
+| REC Soft Lavender | `#EFE6F8` | `--accent: 274 56% 94%` | `palette.primarySoft` |
+| REC Torch Gold | `#EAB938` | `--rec-gold: #EAB938` | `palette.gold` |
+
+### Matte Pastel KPI Summary Tiles (Opaque Flat Fills)
+- **Lavender** (`Meeting Completion`, `Completed`, `Active Mentees`): `#EAE0F7` fill, `#D7C4EF` border, `#2B1042` ink
+- **Sage** (`Attendance Rate`, `Attended`): `#DCEEE2` fill, `#B8DEC4` border, `#123A22` ink
+- **Torch Sand** (`Sessions Completed`, `Pending`): `#F5E6C4` fill, `#E6CE97` border, `#422C05` ink
+- **Blush Coral** (`Pending Reschedules`, `Attention`): `#F6DDD8` fill, `#E8BCB3` border, `#591610` ink
+- **Powder Blue** (`Missing Remarks`): `#DDE8F6` fill, `#C0D4EE` border, `#152C4A` ink
 
 ### Semantic Status Pills (Full Bordered, High Contrast)
-- **Success** (`ATTENDED`, `AVAILABLE`, `APPROVED`, `ACTIVE`, `COMPLETED`): `#166534` ink on `#ECFDF3` (`#BBF7D0` border)
-- **Warning** (`PENDING`, `RESCHEDULED`, `ON_DUTY`, `IN_PROGRESS`): `#92400E` ink on `#FFFBEB` (`#FDE68A` border)
-- **Danger** (`ABSENT`, `UNAVAILABLE`, `REJECTED`, `CANCELLED`, `SUSPENDED`): `#991B1B` ink on `#FEF2F2` (`#FECACA` border)
-- **Info** (`ONLINE`, `LEAVE`, `SCHEDULED`, `SUPER_ADMIN`, `COUNSELLOR`): `#1E40AF` ink on `#EFF6FF` (`#BFDBFE` border)
-- **Neutral** (`INVITED`, `IN_PERSON`, `INACTIVE`, `Ended`): `#475569` ink on `#F3F4F6` (`#E2E8F0` border)
+- **Success** (`ATTENDED`, `AVAILABLE`, `APPROVED`, `ACTIVE`, `COMPLETED`): `#14472A` ink on `#DCEEE2` (`#B8DEC4` border)
+- **Warning** (`PENDING`, `RESCHEDULED`, `ON_DUTY`, `IN_PROGRESS`): `#664506` ink on `#F5E6C4` (`#E6CE97` border)
+- **Danger** (`ABSENT`, `UNAVAILABLE`, `REJECTED`, `CANCELLED`, `SUSPENDED`): `#7A1E15` ink on `#F6DDD8` (`#E8BCB3` border)
+- **Info** (`ONLINE`, `LEAVE`, `SCHEDULED`, `SUPER_ADMIN`, `COUNSELLOR`): `#4B1370` ink on `#EFE6F8` (`#D7C4EF` border)
+- **Neutral** (`INVITED`, `IN_PERSON`, `INACTIVE`, `Ended`): `#45414F` ink on `#EFECE4` (`#DDD7CA` border)
 
 ---
 
 ## 3. Typography & Layout Rules
 
-- **Web font:** `Inter` via `next/font/google` (`--font-inter`) with `tabular-nums` on counts, dates, roll numbers, and table metrics.
-- **Mobile layout:** Warm alabaster canvas (`PageScroll`) that is full-bleed on phones and centered at `maxWidth: 680px` on wide desktop web previews.
-- **Admin layout:** Responsive sidebar (`bg-secondary/55`) that collapses into a mobile slide-over drawer below `lg`, sticky top bar with role & department scope indicator, `max-w-6xl` content width.
-- **Consistency guardrails:**
-  - Never nest cards inside cards.
-  - Use skeleton loading blocks instead of centered spinners.
+- **Web & Expo Web font:** `Inter` (`--font-inter`) with `tabular-nums` on counts, dates, roll numbers, and table metrics.
+- **Admin shell:** Floating rounded obsidian left rail (`#16151A`, `rounded-[24px]`, `m-3`) collapsing into a slide-over drawer below `lg`, paired with a flat warm-linen top utility bar (pill scope indicator + quick links) and a 12-column asymmetric bento grid (`max-w-6xl`).
+- **Mobile / Expo Web layout:** Warm linen canvas (`PageScroll`) that stays full-bleed on phones and expands into a responsive 2-column bento (`maxWidth: 1040`) on wide desktop web screens.
+- **Hard guardrails:**
+  - Zero glassmorphism (`backdrop-blur`, translucent glass cards, or blurred overlays).
+  - Zero gradient text, glowing halos, or nested cards inside cards.
+  - No eyebrows/kickers above headings.
   - Keep `AvailabilityStatus` and `AttendanceStatus` visually distinct on every screen.
   - Format all UTC timestamps in IST (`Asia/Kolkata`).
-  - Use `lucide-react` (web) and `MaterialCommunityIcons` (mobile) rather than raw Unicode arrows or emojis.
+  - Use `lucide-react` (web) and `MaterialCommunityIcons` (mobile) consistently.

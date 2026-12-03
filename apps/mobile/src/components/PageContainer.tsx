@@ -1,7 +1,7 @@
 import React from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { palette } from '../theme';
+import { palette, radius } from '../theme';
 
 interface PageScrollProps {
   children: React.ReactNode;
@@ -11,13 +11,13 @@ interface PageScrollProps {
 }
 
 /**
- * Full-bleed warm alabaster canvas on mobile; cleanly centered column on wide web screens.
+ * Full-bleed warm linen canvas on mobile; cleanly centered bento container on wide web screens.
  */
 export function PageScroll({
   children,
   refreshing = false,
   onRefresh,
-  maxWidth = 680,
+  maxWidth = 760,
 }: PageScrollProps): React.JSX.Element {
   return (
     <ScrollView
@@ -57,19 +57,19 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 36,
+    paddingTop: 18,
+    paddingBottom: 40,
     alignItems: 'center',
   },
   inner: {
     width: '100%',
-    maxWidth: 680,
+    maxWidth: 760,
   },
   surface: {
     backgroundColor: palette.surface,
-    borderRadius: 12,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: palette.border,
-    padding: 16,
+    padding: 18,
   },
 });

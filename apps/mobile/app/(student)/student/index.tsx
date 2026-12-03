@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Button, Divider, Text } from 'react-native-paper';
+import { Button, Text } from 'react-native-paper';
 
 import {
   acknowledgeMeeting,
@@ -42,7 +42,7 @@ export default function StudentHomeScreen(): React.JSX.Element {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
-  const isWide = width >= 768;
+  const isWide = width >= 820;
 
   const [quickError, setQuickError] = useState<string | null>(null);
 
@@ -119,7 +119,6 @@ export default function StudentHomeScreen(): React.JSX.Element {
     upcoming?.status !== MeetingStatus.COMPLETED &&
     upcoming?.status !== MeetingStatus.CANCELLED;
 
-  // Only show a separate notice if a DIFFERENT meeting also awaits acknowledgement
   const separatePendingAck =
     data.pendingAcknowledgement && data.pendingAcknowledgement.id !== upcoming?.id
       ? data.pendingAcknowledgement
@@ -128,120 +127,136 @@ export default function StudentHomeScreen(): React.JSX.Element {
   const notifications = notificationsQuery.data?.items ?? [];
   const unreadCount = notifications.filter((n) => !n.readAt).length;
 
-  const metaParts: string[] = [formatIstToday()];
-  if (me?.department?.code) metaParts.push(me.department.code);
+  const totalSessions = data.completedSessionsCount + data.pendingSessionsCount;
+  const completionPct =
+    totalSessions > 0 ? Math.round((data.completedSessionsCount / totalSessions) * 100) : 0;
+
+  const identityChips: string[] = [formatIstToday()];
+  if (me?.department?.code) identityChips.push(me.department.code);
   if (me?.studentProfile) {
-    metaParts.push(`Year ${me.studentProfile.year}-${me.studentProfile.section}`);
-    metaParts.push(me.studentProfile.rollNumber);
+    identityChips.push(`Year ${me.studentProfile.year}-${me.studentProfile.section}`);
+    identityChips.push(me.studentProfile.rollNumber);
   }
 
   const primaryColumn = (
     <View style={isWide ? styles.mainCol : styles.fullCol}>
-      {/* Focal Appointment Surface: single source of truth for the next session + availability action */}
-      <Text variant="titleMedium" style={styles.firstSectionHeading}>
-        Next Mentoring Session
-      </Text>
-
-      {upcoming && upcomingBadge ? (
-        <View style={styles.focalPanel}>
-          <View style={styles.focalTop}>
-            <View style={styles.dateTile}>
-              <Text style={styles.dateTileWeekday}>{upcomingBadge.weekday}</Text>
-              <Text style={styles.dateTileDay}>{upcomingBadge.day}</Text>
-              <Text style={styles.dateTileMonth}>{upcomingBadge.month}</Text>
+      {/* Focal Next Session Bento Panel */}
+      <View style={styles.bentoPanel}>
+        <View style={styles.panelHeader}>
+          <View style={styles.panelTitleGroup}>
+            <View style={styles.darkIconBadge}>
+              <MaterialCommunityIcons name="calendar-clock-outline" size={16} color={palette.white} />
             </View>
+            <Text variant="titleMedium" style={styles.panelTitle}>
+              Next Mentoring Session
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.push('/student/schedule')}
+            style={({ pressed }) => [styles.chipLink, pressed && styles.pressed]}
+          >
+            <Text style={styles.chipLinkText}>Schedule</Text>
+            <MaterialCommunityIcons name="arrow-top-right" size={14} color={palette.ink} />
+          </Pressable>
+        </View>
 
-            <View style={styles.focalInfo}>
-              <View style={styles.titleStatusRow}>
+        {upcoming && upcomingBadge ? (
+          <View style={styles.focalContent}>
+            <View style={styles.focalTop}>
+              <View style={styles.dateTile}>
+                <Text style={styles.dateTileWeekday}>{upcomingBadge.weekday}</Text>
+                <Text style={styles.dateTileDay}>{upcomingBadge.day}</Text>
+                <Text style={styles.dateTileMonth}>{upcomingBadge.month}</Text>
+              </View>
+
+              <View style={styles.focalInfo}>
                 <Text variant="titleMedium" style={styles.focalTitle}>
                   {upcoming.title}
                 </Text>
-              </View>
 
-              <View style={styles.inlineMetaRow}>
-                <MaterialCommunityIcons
-                  name="clock-outline"
-                  size={15}
-                  color={palette.inkSecondary}
-                />
-                <Text variant="bodySmall" style={styles.metaText}>
-                  {formatIstTimeRange(upcoming.scheduledStart, upcoming.scheduledEnd)}
-                </Text>
-              </View>
-
-              <View style={styles.inlineMetaRow}>
-                <MaterialCommunityIcons
-                  name={
-                    upcoming.mode === MeetingMode.ONLINE ? 'video-outline' : 'map-marker-outline'
-                  }
-                  size={15}
-                  color={palette.inkSecondary}
-                />
-                <Text variant="bodySmall" style={styles.metaText}>
-                  {upcoming.mode === MeetingMode.ONLINE ? 'Online session' : 'In-person on campus'}
-                  {upcoming.status === MeetingStatus.RESCHEDULED ? ' · Rescheduled' : ''}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {data.mentor ? (
-            <View style={styles.focalMentorStrip}>
-              <View style={styles.mentorAvatar}>
-                <Text style={styles.mentorAvatarText}>{initials(data.mentor.fullName)}</Text>
-              </View>
-              <View style={styles.flex1}>
-                <Text variant="titleSmall" style={styles.mentorName}>
-                  {data.mentor.fullName}
-                </Text>
-                <Text variant="bodySmall" style={styles.mentorRole}>
-                  {data.mentor.designation ?? 'Faculty Mentor'} · {data.mentor.email}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-
-          {/* Integrated availability response bar */}
-          <View style={styles.focalActionBar}>
-            {upcomingNeedsAck ? (
-              <>
-                <View style={styles.ackHeaderRow}>
+                <View style={styles.inlineMetaRow}>
                   <MaterialCommunityIcons
-                    name="calendar-check-outline"
-                    size={16}
-                    color={palette.warningInk}
+                    name="clock-outline"
+                    size={15}
+                    color={palette.inkSecondary}
                   />
-                  <Text variant="bodySmall" style={styles.ackPromptText}>
-                    Please confirm your availability before the session starts.
+                  <Text variant="bodySmall" style={styles.metaText}>
+                    {formatIstTimeRange(upcoming.scheduledStart, upcoming.scheduledEnd)}
                   </Text>
                 </View>
-                {quickError ? (
-                  <Text variant="bodySmall" style={styles.errorInline}>
-                    {quickError}
+
+                <View style={styles.inlineMetaRow}>
+                  <MaterialCommunityIcons
+                    name={
+                      upcoming.mode === MeetingMode.ONLINE ? 'video-outline' : 'map-marker-outline'
+                    }
+                    size={15}
+                    color={palette.inkSecondary}
+                  />
+                  <Text variant="bodySmall" style={styles.metaText}>
+                    {upcoming.mode === MeetingMode.ONLINE ? 'Online session' : 'In-person on campus'}
+                    {upcoming.status === MeetingStatus.RESCHEDULED ? ' · Rescheduled' : ''}
                   </Text>
-                ) : null}
-                <View style={styles.actionButtons}>
-                  <Button
-                    mode="contained"
-                    compact
-                    loading={quickConfirmMutation.isPending}
-                    disabled={quickConfirmMutation.isPending}
-                    onPress={() => quickConfirmMutation.mutate(upcoming.id)}
-                  >
-                    Confirm Available
-                  </Button>
-                  <Button
-                    mode="outlined"
-                    compact
-                    onPress={() => router.push('/student/schedule')}
-                  >
-                    Unable to Attend
-                  </Button>
                 </View>
-              </>
-            ) : upcomingParticipation ? (
-              <View style={styles.confirmedRow}>
-                <View style={styles.confirmedStatus}>
+              </View>
+            </View>
+
+            {data.mentor ? (
+              <View style={styles.mentorStrip}>
+                <View style={styles.mentorAvatar}>
+                  <Text style={styles.mentorAvatarText}>{initials(data.mentor.fullName)}</Text>
+                </View>
+                <View style={styles.flex1}>
+                  <Text variant="titleSmall" style={styles.mentorName}>
+                    {data.mentor.fullName}
+                  </Text>
+                  <Text variant="bodySmall" style={styles.mentorRole}>
+                    {data.mentor.designation ?? 'Faculty Mentor'} · {data.mentor.email}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+
+            {/* Flat matte availability response bar */}
+            <View style={styles.focalActionBar}>
+              {upcomingNeedsAck ? (
+                <>
+                  <View style={styles.ackHeaderRow}>
+                    <MaterialCommunityIcons
+                      name="calendar-check-outline"
+                      size={16}
+                      color={palette.warningInk}
+                    />
+                    <Text variant="bodySmall" style={styles.ackPromptText}>
+                      Please confirm your availability before the session starts.
+                    </Text>
+                  </View>
+                  {quickError ? (
+                    <Text variant="bodySmall" style={styles.errorInline}>
+                      {quickError}
+                    </Text>
+                  ) : null}
+                  <View style={styles.actionButtons}>
+                    <Button
+                      mode="contained"
+                      compact
+                      loading={quickConfirmMutation.isPending}
+                      disabled={quickConfirmMutation.isPending}
+                      onPress={() => quickConfirmMutation.mutate(upcoming.id)}
+                    >
+                      Confirm Available
+                    </Button>
+                    <Button
+                      mode="outlined"
+                      compact
+                      onPress={() => router.push('/student/schedule')}
+                    >
+                      Unable to Attend
+                    </Button>
+                  </View>
+                </>
+              ) : upcomingParticipation ? (
+                <View style={styles.confirmedRow}>
                   <StatusPill
                     value={upcomingParticipation.availability}
                     label={
@@ -252,37 +267,37 @@ export default function StudentHomeScreen(): React.JSX.Element {
                           : 'Marked Unavailable'
                     }
                   />
+                  <Pressable
+                    onPress={() => router.push('/student/schedule')}
+                    style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.textLinkLabel}>Update response</Text>
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={16}
+                      color={palette.primary}
+                    />
+                  </Pressable>
                 </View>
+              ) : (
                 <Pressable
                   onPress={() => router.push('/student/schedule')}
                   style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
                 >
-                  <Text style={styles.textLinkLabel}>Update response</Text>
-                  <MaterialCommunityIcons
-                    name="chevron-right"
-                    size={16}
-                    color={palette.primary}
-                  />
+                  <Text style={styles.textLinkLabel}>View full schedule</Text>
+                  <MaterialCommunityIcons name="chevron-right" size={16} color={palette.primary} />
                 </Pressable>
-              </View>
-            ) : (
-              <Pressable
-                onPress={() => router.push('/student/schedule')}
-                style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
-              >
-                <Text style={styles.textLinkLabel}>View full schedule</Text>
-                <MaterialCommunityIcons name="chevron-right" size={16} color={palette.primary} />
-              </Pressable>
-            )}
+              )}
+            </View>
           </View>
-        </View>
-      ) : (
-        <EmptyState
-          icon="calendar-check-outline"
-          title="No upcoming meeting scheduled"
-          description="When your department schedules the weekly mentor-mentee slot, it will appear here."
-        />
-      )}
+        ) : (
+          <EmptyState
+            icon="calendar-check-outline"
+            title="No upcoming meeting scheduled"
+            description="When your department schedules the weekly mentor-mentee slot, it will appear here."
+          />
+        )}
+      </View>
 
       {separatePendingAck ? (
         <Pressable
@@ -303,21 +318,26 @@ export default function StudentHomeScreen(): React.JSX.Element {
         </Pressable>
       ) : null}
 
-      {/* Editorial Mentor Remarks section (clean reading rhythm, hairline dividers, no card-on-card) */}
-      <View style={styles.sectionHeaderRow}>
-        <Text variant="titleMedium" style={styles.sectionHeading}>
-          Recent Mentor Remarks
-        </Text>
-        <Pressable
-          onPress={() => router.push('/student/sessions')}
-          style={({ pressed }) => [styles.textLink, pressed && styles.pressed]}
-        >
-          <Text style={styles.textLinkLabel}>All sessions</Text>
-          <MaterialCommunityIcons name="chevron-right" size={16} color={palette.primary} />
-        </Pressable>
-      </View>
+      {/* Recent Mentor Remarks Panel */}
+      <View style={[styles.bentoPanel, styles.sectionGap]}>
+        <View style={styles.panelHeader}>
+          <View style={styles.panelTitleGroup}>
+            <View style={styles.darkIconBadge}>
+              <MaterialCommunityIcons name="note-text-outline" size={16} color={palette.white} />
+            </View>
+            <Text variant="titleMedium" style={styles.panelTitle}>
+              Recent Mentor Remarks
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.push('/student/sessions')}
+            style={({ pressed }) => [styles.chipLink, pressed && styles.pressed]}
+          >
+            <Text style={styles.chipLinkText}>All sessions</Text>
+            <MaterialCommunityIcons name="arrow-top-right" size={14} color={palette.ink} />
+          </Pressable>
+        </View>
 
-      <View style={styles.cleanSurface}>
         {data.recentRemarks.length === 0 ? (
           <View style={styles.quietEmpty}>
             <Text variant="bodySmall" style={styles.metaText}>
@@ -339,7 +359,9 @@ export default function StudentHomeScreen(): React.JSX.Element {
                 <Text variant="titleSmall" style={styles.remarkMeetingTitle} numberOfLines={1}>
                   {item.meetingTitle}
                 </Text>
-                <Text style={styles.remarkDate}>{formatIstDate(item.startedAt)}</Text>
+                <View style={styles.datePill}>
+                  <Text style={styles.datePillText}>{formatIstDate(item.startedAt)}</Text>
+                </View>
               </View>
               <Text style={styles.remarkProse}>{item.mentorRemark}</Text>
               <Text variant="labelSmall" style={styles.remarkAuthor}>
@@ -354,62 +376,80 @@ export default function StudentHomeScreen(): React.JSX.Element {
 
   const secondaryColumn = (
     <View style={isWide ? styles.sideCol : styles.fullCol}>
-      {/* Compact Mentoring Record Ledger */}
-      <Text
-        variant="titleMedium"
-        style={isWide ? styles.firstSectionHeading : styles.sectionHeadingStandalone}
-      >
-        Mentoring Record
-      </Text>
-      <View style={styles.cleanSurface}>
-        <View style={styles.ledgerRow}>
-          <Text style={styles.ledgerLabel}>Sessions Attended</Text>
-          <Text style={styles.ledgerNumber}>{data.attendedSessionsCount}</Text>
+      {/* Flat Matte Pastel Summary Tiles + Completion Bar */}
+      <View style={[styles.bentoPanel, !isWide && styles.sectionGap]}>
+        <View style={styles.panelHeader}>
+          <View style={styles.panelTitleGroup}>
+            <View style={styles.darkIconBadge}>
+              <MaterialCommunityIcons name="chart-box-outline" size={16} color={palette.white} />
+            </View>
+            <Text variant="titleMedium" style={styles.panelTitle}>
+              Mentoring Record
+            </Text>
+          </View>
         </View>
-        <Divider style={styles.divider} />
-        <View style={styles.ledgerRow}>
-          <Text style={styles.ledgerLabel}>Completed with Remarks</Text>
-          <Text style={styles.ledgerNumber}>{data.completedSessionsCount}</Text>
+
+        <View style={styles.tilesGrid}>
+          <View style={[styles.matteTile, styles.tileSage]}>
+            <Text style={[styles.tileLabel, { color: palette.tileSageInk }]}>Attended</Text>
+            <Text style={[styles.tileValue, { color: palette.tileSageInk }]}>
+              {data.attendedSessionsCount}
+            </Text>
+          </View>
+
+          <View style={[styles.matteTile, styles.tileLavender]}>
+            <Text style={[styles.tileLabel, { color: palette.tileLavenderInk }]}>Completed</Text>
+            <Text style={[styles.tileValue, { color: palette.tileLavenderInk }]}>
+              {data.completedSessionsCount}
+            </Text>
+          </View>
+
+          <View style={[styles.matteTile, styles.tileSand]}>
+            <Text style={[styles.tileLabel, { color: palette.tileSandInk }]}>Pending</Text>
+            <Text style={[styles.tileValue, { color: palette.tileSandInk }]}>
+              {data.pendingSessionsCount}
+            </Text>
+          </View>
         </View>
-        <Divider style={styles.divider} />
-        <View style={styles.ledgerRow}>
-          <Text style={styles.ledgerLabel}>Pending Sessions</Text>
-          <Text style={styles.ledgerNumber}>{data.pendingSessionsCount}</Text>
+
+        <View style={styles.progressBox}>
+          <View style={styles.progressTop}>
+            <Text style={styles.progressLabel}>Session Completion</Text>
+            <Text style={styles.progressPct}>{completionPct}%</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${completionPct}%` }]} />
+          </View>
         </View>
-        <Divider style={styles.divider} />
-        <Pressable
-          onPress={() => router.push('/student/sessions')}
-          style={({ pressed }) => [styles.ledgerLinkRow, pressed && styles.rowPressed]}
-        >
-          <Text style={styles.textLinkLabel}>View session history</Text>
-          <MaterialCommunityIcons name="chevron-right" size={16} color={palette.primary} />
-        </Pressable>
       </View>
 
-      {/* Quiet Inline Updates Feed */}
-      <View style={styles.sectionHeaderRow}>
-        <View style={styles.updatesTitleWrap}>
-          <Text variant="titleMedium" style={styles.sectionHeading}>
-            Updates
-          </Text>
-          {unreadCount > 0 ? (
-            <View style={styles.unreadCountPill}>
-              <Text style={styles.unreadCountText}>{unreadCount}</Text>
+      {/* Updates Feed Panel */}
+      <View style={[styles.bentoPanel, styles.sectionGap]}>
+        <View style={styles.panelHeader}>
+          <View style={styles.panelTitleGroup}>
+            <View style={styles.darkIconBadge}>
+              <MaterialCommunityIcons name="bell-outline" size={16} color={palette.white} />
             </View>
+            <Text variant="titleMedium" style={styles.panelTitle}>
+              Updates
+            </Text>
+            {unreadCount > 0 ? (
+              <View style={styles.unreadCountPill}>
+                <Text style={styles.unreadCountText}>{unreadCount}</Text>
+              </View>
+            ) : null}
+          </View>
+          {unreadCount > 0 ? (
+            <Pressable
+              disabled={markAllReadMutation.isPending}
+              onPress={() => markAllReadMutation.mutate()}
+              style={({ pressed }) => [pressed && styles.pressed]}
+            >
+              <Text style={styles.textLinkLabel}>Mark all read</Text>
+            </Pressable>
           ) : null}
         </View>
-        {unreadCount > 0 ? (
-          <Pressable
-            disabled={markAllReadMutation.isPending}
-            onPress={() => markAllReadMutation.mutate()}
-            style={({ pressed }) => [pressed && styles.pressed]}
-          >
-            <Text style={styles.textLinkLabel}>Mark all read</Text>
-          </Pressable>
-        ) : null}
-      </View>
 
-      <View style={styles.cleanSurface}>
         {notificationsQuery.isLoading ? (
           <View style={styles.quietEmpty}>
             <Text variant="bodySmall" style={styles.metaText}>
@@ -425,10 +465,7 @@ export default function StudentHomeScreen(): React.JSX.Element {
           </View>
         ) : (
           notifications.map((item, idx) => (
-            <View
-              key={item.id}
-              style={[styles.updateRow, idx > 0 && styles.rowTopBorder]}
-            >
+            <View key={item.id} style={[styles.updateRow, idx > 0 && styles.rowTopBorder]}>
               <View style={[styles.dot, item.readAt ? styles.dotRead : styles.dotUnread]} />
               <View style={styles.flex1}>
                 <Text
@@ -462,18 +499,31 @@ export default function StudentHomeScreen(): React.JSX.Element {
 
   return (
     <PageScroll
-      maxWidth={960}
+      maxWidth={1040}
       refreshing={
         dashboardQuery.isRefetching || meQuery.isRefetching || notificationsQuery.isRefetching
       }
       onRefresh={handleRefresh}
     >
-      {/* Composed Identity Header — real date & academic context, zero filler subtitle */}
+      {/* Clean Identity Header Strip */}
       <View style={styles.headerBlock}>
-        <Text variant="headlineSmall" style={styles.greeting}>
-          {user?.fullName ?? 'Student'}
-        </Text>
-        <Text style={styles.contextLine}>{metaParts.join(' · ')}</Text>
+        <View style={styles.headerNameRow}>
+          <View style={styles.studentAvatar}>
+            <Text style={styles.studentAvatarText}>{initials(user?.fullName ?? 'S')}</Text>
+          </View>
+          <View style={styles.flex1}>
+            <Text variant="headlineSmall" style={styles.greeting}>
+              {user?.fullName ?? 'Student'}
+            </Text>
+            <View style={styles.chipRow}>
+              {identityChips.map((chip) => (
+                <View key={chip} style={styles.metaChip}>
+                  <Text style={styles.metaChipText}>{chip}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
       </View>
 
       <View style={isWide ? styles.twoColGrid : styles.singleColStack}>
@@ -486,26 +536,58 @@ export default function StudentHomeScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   headerBlock: {
-    paddingBottom: 16,
     marginBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.border,
+  },
+  headerNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  studentAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: palette.primary,
+    borderWidth: 3,
+    borderColor: palette.tileLavenderBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  studentAvatarText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: palette.white,
   },
   greeting: {
     color: palette.ink,
     fontWeight: '700',
     letterSpacing: -0.3,
   },
-  contextLine: {
-    marginTop: 4,
-    fontSize: 13,
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  metaChip: {
+    backgroundColor: palette.surface,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  metaChipText: {
+    fontSize: 12,
+    fontWeight: '500',
     color: palette.inkSecondary,
     fontVariant: ['tabular-nums'],
   },
+
   twoColGrid: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 24,
+    gap: 20,
   },
   singleColStack: {
     flexDirection: 'column',
@@ -513,47 +595,67 @@ const styles = StyleSheet.create({
   mainCol: { flex: 7, minWidth: 0 },
   sideCol: { flex: 5, minWidth: 0 },
   fullCol: { width: '100%' },
+  sectionGap: { marginTop: 18 },
 
-  firstSectionHeading: {
-    color: palette.ink,
-    fontWeight: '600',
-    marginBottom: 10,
+  /* Bento Matte Panel */
+  bentoPanel: {
+    backgroundColor: palette.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: palette.border,
+    padding: 18,
   },
-  sectionHeadingStandalone: {
-    color: palette.ink,
-    fontWeight: '600',
-    marginTop: 26,
-    marginBottom: 10,
-  },
-  sectionHeaderRow: {
+  panelHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 26,
-    marginBottom: 10,
+    gap: 10,
+    marginBottom: 14,
   },
-  sectionHeading: {
+  panelTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  darkIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: palette.obsidian,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  panelTitle: {
     color: palette.ink,
     fontWeight: '600',
   },
+  chipLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: palette.surfaceSubtle,
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  chipLinkText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: palette.ink,
+  },
 
-  /* Focal Next Meeting Panel */
-  focalPanel: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.border,
-    overflow: 'hidden',
+  /* Focal Next Meeting */
+  focalContent: {
+    gap: 14,
   },
   focalTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 14,
-    padding: 18,
   },
   dateTile: {
-    width: 60,
-    paddingVertical: 10,
+    width: 64,
+    paddingVertical: 11,
     borderRadius: radius.md,
     backgroundColor: palette.primary,
     alignItems: 'center',
@@ -563,7 +665,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,
-    color: '#CFE6E5',
+    color: palette.goldLight,
   },
   dateTileDay: {
     fontSize: 22,
@@ -576,15 +678,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 0.6,
-    color: '#CFE6E5',
+    color: 'rgba(255,255,255,0.8)',
   },
   focalInfo: { flex: 1, minWidth: 0 },
-  titleStatusRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
   focalTitle: {
     color: palette.ink,
     fontWeight: '600',
@@ -601,20 +697,19 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontVariant: ['tabular-nums'],
   },
-  focalMentorStrip: {
+  mentorStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginHorizontal: 18,
-    paddingVertical: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: palette.border,
   },
   mentorAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: palette.primarySoft,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: palette.tileLavenderBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -627,11 +722,10 @@ const styles = StyleSheet.create({
   mentorRole: { color: palette.inkSecondary, marginTop: 1 },
 
   focalActionBar: {
-    backgroundColor: palette.surfaceSubtle,
-    borderTopWidth: 1,
-    borderTopColor: palette.border,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    backgroundColor: palette.bg,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   ackHeaderRow: {
     flexDirection: 'row',
@@ -651,7 +745,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 12,
+    marginTop: 10,
   },
   confirmedRow: {
     flexDirection: 'row',
@@ -660,48 +754,113 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 10,
   },
-  confirmedStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   secondaryNotice: {
-    marginTop: 12,
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: palette.warningBg,
+    backgroundColor: palette.tileSandBg,
     borderWidth: 1,
-    borderColor: palette.warningBorder,
+    borderColor: palette.tileSandBorder,
+    borderRadius: radius.lg,
+    padding: 14,
+  },
+  noticeTitle: { color: palette.tileSandInk, fontWeight: '600' },
+  noticeBody: { color: palette.tileSandInk, marginTop: 1 },
+
+  /* Matte Pastel Tiles */
+  tilesGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  matteTile: {
+    flex: 1,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+  },
+  tileSage: {
+    backgroundColor: palette.tileSageBg,
+    borderColor: palette.tileSageBorder,
+  },
+  tileLavender: {
+    backgroundColor: palette.tileLavenderBg,
+    borderColor: palette.tileLavenderBorder,
+  },
+  tileSand: {
+    backgroundColor: palette.tileSandBg,
+    borderColor: palette.tileSandBorder,
+  },
+  tileLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tileValue: {
+    marginTop: 6,
+    fontSize: 22,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  progressBox: {
+    marginTop: 14,
+    backgroundColor: palette.bg,
     borderRadius: radius.md,
     padding: 12,
   },
-  noticeTitle: { color: palette.warningInk, fontWeight: '600' },
-  noticeBody: { color: palette.warningInk, marginTop: 1 },
-
-  /* Clean Shared Surface */
-  cleanSurface: {
-    backgroundColor: palette.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.border,
+  progressTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: palette.ink,
+  },
+  progressPct: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: palette.primary,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    marginTop: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: palette.border,
     overflow: 'hidden',
   },
-  quietEmpty: { padding: 16 },
-  divider: { backgroundColor: palette.border },
-  rowTopBorder: { borderTopWidth: 1, borderTopColor: palette.border },
-  rowPressed: { backgroundColor: palette.surfaceSubtle },
-  pressed: { opacity: 0.7 },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+    backgroundColor: palette.primary,
+  },
 
   /* Remarks */
-  remarkRow: { padding: 16 },
+  quietEmpty: { paddingVertical: 6 },
+  rowTopBorder: { borderTopWidth: 1, borderTopColor: palette.border },
+  rowPressed: { backgroundColor: palette.bg },
+  pressed: { opacity: 0.72 },
+  remarkRow: { paddingVertical: 12 },
   remarkMetaTop: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
   remarkMeetingTitle: { color: palette.ink, fontWeight: '600', flex: 1 },
-  remarkDate: {
-    fontSize: 12,
-    color: palette.inkMuted,
+  datePill: {
+    backgroundColor: palette.surfaceSubtle,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  datePillText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: palette.inkSecondary,
     fontVariant: ['tabular-nums'],
   },
   remarkProse: {
@@ -715,34 +874,9 @@ const styles = StyleSheet.create({
     color: palette.inkMuted,
   },
 
-  /* Mentoring Record Ledger */
-  ledgerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-  ledgerLabel: { fontSize: 14, color: palette.inkSecondary },
-  ledgerNumber: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: palette.ink,
-    fontVariant: ['tabular-nums'],
-  },
-  ledgerLinkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: palette.surfaceSubtle,
-  },
-
   /* Updates Feed */
-  updatesTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   unreadCountPill: {
-    backgroundColor: palette.primarySoft,
+    backgroundColor: palette.tileLavenderBg,
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -757,7 +891,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    padding: 14,
+    paddingVertical: 12,
   },
   dot: { width: 7, height: 7, borderRadius: 4, marginTop: 6 },
   dotUnread: { backgroundColor: palette.primary },

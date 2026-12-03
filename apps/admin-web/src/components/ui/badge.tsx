@@ -4,19 +4,19 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors whitespace-nowrap',
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors whitespace-nowrap',
   {
     variants: {
       variant: {
         default: 'border-transparent bg-primary text-primary-foreground',
         secondary: 'border-border bg-secondary text-secondary-foreground',
-        outline: 'border-border bg-background text-foreground',
-        destructive: 'border-red-200 bg-red-50 text-red-800',
-        success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-        warning: 'border-amber-200 bg-amber-50 text-amber-900',
-        danger: 'border-red-200 bg-red-50 text-red-800',
-        info: 'border-blue-200 bg-blue-50 text-blue-800',
-        neutral: 'border-slate-200 bg-slate-100 text-slate-700',
+        outline: 'border-border bg-card text-foreground',
+        destructive: 'border-[#E8BCB3] bg-[#F6DDD8] text-[#7A1E15]',
+        success: 'border-[#B8DEC4] bg-[#DCEEE2] text-[#14472A]',
+        warning: 'border-[#E6CE97] bg-[#F5E6C4] text-[#664506]',
+        danger: 'border-[#E8BCB3] bg-[#F6DDD8] text-[#7A1E15]',
+        info: 'border-[#D7C4EF] bg-[#EFE6F8] text-[#4B1370]',
+        neutral: 'border-[#DDD7CA] bg-[#EFECE4] text-[#45414F]',
       },
     },
     defaultVariants: {

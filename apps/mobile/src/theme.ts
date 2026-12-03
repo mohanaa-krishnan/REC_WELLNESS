@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 import { configureFonts, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 
 /**
- * Shared REC Wellness Warm Institutional design tokens.
- * Mirrors apps/admin-web/src/app/globals.css and Inter typography so web and mobile match identically.
+ * Shared REC Wellness design tokens:
+ * Warm Linen canvas (#F5F2EA), Matte Ivory panels (#FCFBF8), Obsidian rail (#16151A),
+ * REC Royal Purple (#681C98), REC Torch Gold (#EAB938), and flat matte pastel summary tiles.
  */
 export const fontFamily = Platform.select({
   web: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -11,45 +12,76 @@ export const fontFamily = Platform.select({
 });
 
 export const palette = {
-  bg: '#F8F7F4',
-  surface: '#FFFFFF',
-  surfaceSubtle: '#F2EFE9',
-  border: '#E5E1D8',
-  borderStrong: '#D4CFC3',
-  ink: '#171A1F',
-  inkSecondary: '#5A606B',
-  inkMuted: '#7A808B',
-  primary: '#0F5C5B',
-  primaryHover: '#0B4746',
-  primarySoft: '#E8F3F2',
-  primarySoftInk: '#0B4746',
+  bg: '#F5F2EA',
+  surface: '#FCFBF8',
+  surfacePure: '#FFFFFF',
+  surfaceSubtle: '#EFECE4',
+  obsidian: '#16151A',
+  obsidianSoft: '#23212A',
+  border: '#E6E1D6',
+  borderStrong: '#D3CCB9',
+  ink: '#18171C',
+  inkSecondary: '#5C5866',
+  inkMuted: '#85808F',
+
+  /* REC Official Logo Colors */
+  primary: '#681C98',
+  primaryHover: '#521579',
+  primarySoft: '#EFE6F8',
+  primarySoftBorder: '#D7C4EF',
+  primarySoftInk: '#4B1370',
+  gold: '#EAB938',
+  goldLight: '#F4D06F',
   white: '#FFFFFF',
 
-  successBg: '#ECFDF3',
-  successBorder: '#BBF7D0',
-  successInk: '#166534',
+  /* Flat matte pastel KPI tiles (zero glassmorphism, high-contrast dark ink) */
+  tileLavenderBg: '#EAE0F7',
+  tileLavenderBorder: '#D7C4EF',
+  tileLavenderInk: '#2B1042',
 
-  warningBg: '#FFFBEB',
-  warningBorder: '#FDE68A',
-  warningInk: '#92400E',
+  tileSageBg: '#DCEEE2',
+  tileSageBorder: '#B8DEC4',
+  tileSageInk: '#123A22',
 
-  dangerBg: '#FEF2F2',
-  dangerBorder: '#FECACA',
-  dangerInk: '#991B1B',
+  tileSandBg: '#F5E6C4',
+  tileSandBorder: '#E6CE97',
+  tileSandInk: '#422C05',
 
-  infoBg: '#EFF6FF',
-  infoBorder: '#BFDBFE',
-  infoInk: '#1E40AF',
+  tileCoralBg: '#F6DDD8',
+  tileCoralBorder: '#E8BCB3',
+  tileCoralInk: '#591610',
 
-  neutralBg: '#F3F4F6',
-  neutralBorder: '#E2E8F0',
-  neutralInk: '#475569',
+  tileBlueBg: '#DDE8F6',
+  tileBlueBorder: '#C0D4EE',
+  tileBlueInk: '#152C4A',
+
+  /* Semantic status pills */
+  successBg: '#DCEEE2',
+  successBorder: '#B8DEC4',
+  successInk: '#14472A',
+
+  warningBg: '#F5E6C4',
+  warningBorder: '#E6CE97',
+  warningInk: '#664506',
+
+  dangerBg: '#F6DDD8',
+  dangerBorder: '#E8BCB3',
+  dangerInk: '#7A1E15',
+
+  infoBg: '#EFE6F8',
+  infoBorder: '#D7C4EF',
+  infoInk: '#4B1370',
+
+  neutralBg: '#EFECE4',
+  neutralBorder: '#DDD7CA',
+  neutralInk: '#45414F',
 } as const;
 
 export const radius = {
-  sm: 6,
-  md: 8,
-  lg: 12,
+  sm: 8,
+  md: 12,
+  lg: 18,
+  xl: 22,
   pill: 999,
 } as const;
 
@@ -63,7 +95,7 @@ const fonts = fontFamily
 
 export const recPaperTheme: MD3Theme = {
   ...MD3LightTheme,
-  roundness: 8,
+  roundness: 12,
   fonts,
   colors: {
     ...MD3LightTheme.colors,
@@ -71,7 +103,7 @@ export const recPaperTheme: MD3Theme = {
     onPrimary: palette.white,
     primaryContainer: palette.primarySoft,
     onPrimaryContainer: palette.primarySoftInk,
-    secondary: palette.primaryHover,
+    secondary: palette.obsidian,
     onSecondary: palette.white,
     secondaryContainer: palette.surfaceSubtle,
     onSecondaryContainer: palette.ink,
